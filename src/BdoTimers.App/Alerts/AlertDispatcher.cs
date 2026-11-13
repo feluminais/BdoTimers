@@ -61,7 +61,9 @@ public sealed class AlertDispatcher(
         var message = AlertMessage.Build(alert);
         // A shared spawn uses a channel if any of its timers wants it; the sound is the first enabled one's.
         var configs = alert.Timers.Select(t => t.Alerts).ToList();
-        if (configs.Any(c => c.Toast.Enabled)) Try("toast", () => toast.ShowUrgent(message));
+        // Successful alerts are logged too, so a missed one can be told apart from one that never played.
+        var played = new List<string>();
+        if (configs.Any(c => c.Toast.Enabled) && Try("toast", () => toast.ShowUrgent(message))) played.Add("toast");
 
         await _audio.WaitAsync();
         try
@@ -74,16 +76,18 @@ public sealed class AlertDispatcher(
             var speech = configs.Any(c => c.Tts.Enabled)
                 ? tts.SynthesizeAsync(message.Speech, s.TtsVoice, s.TtsRate)
                 : null;
-            if (configs.FirstOrDefault(c => c.Sound.Enabled) is { } withSound)
-                await TryAsync("sound", () => sound.PlayAsync(
-                    SoundKeys.Playable(withSound.Sound.Key, s.AlertSound, userSounds.Exists), s.Volume));
-            if (speech is not null)
-                await TryAsync("tts", () => SpeakAsync(current, speech, s, test));
+            if (configs.FirstOrDefault(c => c.Sound.Enabled) is { } withSound
+                && await TryAsync("sound", () => sound.PlayAsync(
+                    SoundKeys.Playable(withSound.Sound.Key, s.AlertSound, userSounds.Exists), s.Volume)))
+                played.Add("sound");
+            if (speech is not null && await TryAsync("tts", () => SpeakAsync(current, speech, s, test)))
+                played.Add("voice");
         }
         finally
         {
             _audio.Release();
         }
+        if (!test) Log.Info($"Alert: {message.Speech} ({(played.Count > 0 ? string.Join(", ", played) : "nothing played")})");
     }
 
     /// <summary>Rechecks after every synthesis, keeping custom timers when a shared boss becomes inactive.</summary>
@@ -104,22 +108,23 @@ public sealed class AlertDispatcher(
         }
     }
 
-    void Try(string channel, Action action, bool clearFailure = true)
+    bool Try(string channel, Action action, bool clearFailure = true)
     {
-        try { action(); if (clearFailure) health?.Succeeded(Area(channel)); }
-        catch (Exception ex) { Log.Error($"Alert channel '{channel}' failed", ex); health?.Failed(Area(channel), ex); }
+        try { action(); if (clearFailure) health?.Succeeded(Area(channel)); return true; }
+        catch (Exception ex) { Log.Error($"Alert channel '{channel}' failed", ex); health?.Failed(Area(channel), ex); return false; }
     }
 
-    async Task TryAsync(string channel, Func<Task> action)
+    async Task<bool> TryAsync(string channel, Func<Task> action)
     {
-        try { await action(); health?.Succeeded(Area(channel)); }
-        catch (Exception ex) { Log.Error($"Alert channel '{channel}' failed", ex); health?.Failed(Area(channel), ex); }
+        try { await action(); health?.Succeeded(Area(channel)); return true; }
+        catch (Exception ex) { Log.Error($"Alert channel '{channel}' failed", ex); health?.Failed(Area(channel), ex); return false; }
     }
 
-    async Task TryAsync(string channel, Func<Task<bool>> action)
+    /// <summary>The action returns false when it was dropped as no longer eligible.</summary>
+    async Task<bool> TryAsync(string channel, Func<Task<bool>> action)
     {
-        try { if (await action()) health?.Succeeded(Area(channel)); }
-        catch (Exception ex) { Log.Error($"Alert channel '{channel}' failed", ex); health?.Failed(Area(channel), ex); }
+        try { if (!await action()) return false; health?.Succeeded(Area(channel)); return true; }
+        catch (Exception ex) { Log.Error($"Alert channel '{channel}' failed", ex); health?.Failed(Area(channel), ex); return false; }
     }
 
     static string Area(string channel) => channel switch { "tts" => "Voice", "sound" => "Sound", _ => "Notifications" };
