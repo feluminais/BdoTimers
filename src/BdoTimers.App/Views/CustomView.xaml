@@ -146,7 +146,7 @@
                                 <Border DockPanel.Dock="Right" Background="Transparent" Padding="5,4,2,4" Margin="0,-4" VerticalAlignment="Center"
                                         ToolTip="{Binding Info}" ToolTipService.InitialShowDelay="0"
                                         Visibility="{Binding Info, Converter={StaticResource NullToCollapsed}}">
-                                    <TextBlock Text="&#xE946;" Style="{StaticResource IconText}" FontSize="11" Foreground="{DynamicResource SubtleBrush}" />
+                                    <controls:InfoIcon Size="11" Foreground="{DynamicResource SubtleBrush}" />
                                 </Border>
                                 <Ellipse DockPanel.Dock="Left" Style="{StaticResource StatusDot}"
                                          Visibility="{Binding HasControls, Converter={StaticResource BoolToVisibility}}" />
@@ -239,7 +239,7 @@
                                 <!-- The padded, filled border is the hover area; the glyph alone is too small a target -->
                                 <Border Background="Transparent" Padding="6,4,2,4" VerticalAlignment="Center" ToolTipService.InitialShowDelay="0"
                                         ToolTip="Growth from My Gardens. If your gardens differ, use the lowest.">
-                                    <TextBlock Text="&#xE946;" Style="{StaticResource IconText}" FontSize="12" Foreground="{DynamicResource SubtleBrush}" />
+                                    <controls:InfoIcon Size="12" Foreground="{DynamicResource SubtleBrush}" />
                                 </Border>
                             </StackPanel>
                             <TextBlock Text="{Binding StartProblem}" Style="{StaticResource ErrorText}" HorizontalAlignment="Center" TextAlignment="Center"

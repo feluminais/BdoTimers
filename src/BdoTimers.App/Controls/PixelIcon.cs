@@ -37,6 +37,12 @@ public abstract class PixelIcon : FrameworkElement
 
     protected override Size MeasureOverride(Size availableSize) => new(Size, Size);
 
+    /// <summary>
+    /// None: layout rounding can arrange the icon a fraction smaller than <see cref="Size"/>, and the clip WPF then sets
+    /// would cut the outer pixels off a shape snapped to whole pixels.
+    /// </summary>
+    protected override Geometry? GetLayoutClip(Size layoutSlotSize) => null;
+
     void OnLayoutUpdated(object? sender, EventArgs e)
     {
         if (!TryDeviceSpace(out var scale, out var origin)) return;
