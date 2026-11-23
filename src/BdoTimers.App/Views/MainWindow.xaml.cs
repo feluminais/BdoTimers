@@ -9,6 +9,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Shell;
 using System.Windows.Threading;
+using BdoTimers.App.Overlay;
 using BdoTimers.App.ViewModels;
 using BdoTimers.App.ViewModels.Panels;
 using BdoTimers.Core.Diagnostics;
@@ -318,11 +319,16 @@ public partial class MainWindow : Window
         const int WmDisplayChange = 0x007E, WmSettingChange = 0x001A, WmNcHitTest = 0x0084;
         const int HtMaxButton = 9;
         if (message is WmDisplayChange or WmSettingChange) QueuePlacementCheck();
-        if (message == WmNcHitTest && MainContent.IsEnabled && MaximizeButton.IsVisible)
+        if (message == WmNcHitTest && MainContent.IsEnabled)
         {
             var packed = lParam.ToInt64();
             var point = new Point((short)(packed & 0xffff), (short)((packed >> 16) & 0xffff));
-            if (CaptionMaximize.Bounds(MaximizeButton).Contains(point))
+            if (ResizeHit(point) is { } resize)
+            {
+                handled = true;
+                return new IntPtr(resize);
+            }
+            if (MaximizeButton.IsVisible && CaptionMaximize.Bounds(MaximizeButton).Contains(point))
             {
                 handled = true;
                 return new IntPtr(HtMaxButton);
@@ -333,6 +339,29 @@ public partial class MainWindow : Window
             handled = true;
         }
         return IntPtr.Zero;
+    }
+
+    /// <summary>
+    /// The resize hit for a screen point, ahead of WindowChrome: its corners are only as big as the border, and the caption
+    /// buttons in the top-right corner would take them over. Null away from the edges and while the window can't be resized.
+    /// </summary>
+    int? ResizeHit(Point screen)
+    {
+        const double Edge = 8, Top = 5, Corner = 24;
+        if (WindowState != WindowState.Normal || ResizeMode is not (ResizeMode.CanResize or ResizeMode.CanResizeWithGrip))
+            return null;
+        // All in device pixels, as the hit-test point comes.
+        if (_source is null || !NativeMethods.GetWindowRect(_source.Handle, out var bounds)) return null;
+        var scale = NativeMethods.GetDpiForWindow(_source.Handle) / 96.0;
+        if (scale <= 0) scale = 1;
+        var edge = WindowGeometry.ResizeEdgeAt(bounds.Right - bounds.Left, bounds.Bottom - bounds.Top,
+            screen.X - bounds.Left, screen.Y - bounds.Top, Edge * scale, Top * scale, Corner * scale);
+        return edge switch
+        {
+            ResizeEdge.Left => 10, ResizeEdge.Right => 11, ResizeEdge.Top => 12, ResizeEdge.TopLeft => 13,
+            ResizeEdge.TopRight => 14, ResizeEdge.Bottom => 15, ResizeEdge.BottomLeft => 16, ResizeEdge.BottomRight => 17,
+            _ => null,
+        };
     }
 
     void SavePlacement()

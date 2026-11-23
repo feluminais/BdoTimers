@@ -39,6 +39,31 @@ public class WindowGeometryTests
         Assert.Equal(areas[1], WindowGeometry.WorkAreaFor(new(900, 100, 800, 500), areas));
     }
 
+    [Theory]
+    [InlineData(0, 0, ResizeEdge.TopLeft)]
+    [InlineData(19, 3, ResizeEdge.TopLeft)]
+    [InlineData(5, 19, ResizeEdge.TopLeft)]
+    [InlineData(999, 0, ResizeEdge.TopRight)]
+    [InlineData(980, 3, ResizeEdge.TopRight)]
+    [InlineData(994, 19, ResizeEdge.TopRight)]
+    [InlineData(0, 799, ResizeEdge.BottomLeft)]
+    [InlineData(19, 794, ResizeEdge.BottomLeft)]
+    [InlineData(999, 780, ResizeEdge.BottomRight)]
+    [InlineData(0, 400, ResizeEdge.Left)]
+    [InlineData(994, 400, ResizeEdge.Right)]
+    [InlineData(500, 3, ResizeEdge.Top)]
+    [InlineData(500, 794, ResizeEdge.Bottom)]
+    [InlineData(500, 4, ResizeEdge.None)]
+    [InlineData(20, 6, ResizeEdge.None)]
+    [InlineData(6, 20, ResizeEdge.None)]
+    [InlineData(500, 400, ResizeEdge.None)]
+    [InlineData(-1, 400, ResizeEdge.None)]
+    [InlineData(1000, 400, ResizeEdge.None)]
+    public void ResizeEdgeHasCornersThatReachAlongBothSides(double x, double y, ResizeEdge expected)
+    {
+        Assert.Equal(expected, WindowGeometry.ResizeEdgeAt(1000, 800, x, y, edge: 6, top: 4, corner: 20));
+    }
+
     [Fact]
     public void ResizeKeepsTheCentre()
     {

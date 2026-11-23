@@ -9,8 +9,31 @@ public readonly record struct WindowRect(double Left, double Top, double Width, 
         && double.IsFinite(Width) && double.IsFinite(Height) && Width > 0 && Height > 0;
 }
 
+/// <summary>The edge or corner of a window a point grabs to resize it.</summary>
+public enum ResizeEdge { None, Left, Right, Top, Bottom, TopLeft, TopRight, BottomLeft, BottomRight }
+
 public static class WindowGeometry
 {
+    /// <summary>
+    /// Which edge a point on a window of the given size resizes, the point taken from the window's top-left corner. Each
+    /// side grabs a band <paramref name="edge"/> deep (<paramref name="top"/> at the top, so the caption keeps its room), and
+    /// each corner reaches <paramref name="corner"/> along both sides that meet in it, as Windows' own frame does.
+    /// </summary>
+    public static ResizeEdge ResizeEdgeAt(double width, double height, double x, double y, double edge, double top, double corner)
+    {
+        if (x < 0 || y < 0 || x >= width || y >= height) return ResizeEdge.None;
+        bool left = x < edge, right = x >= width - edge, upper = y < top, lower = y >= height - edge;
+        bool nearLeft = x < corner, nearRight = x >= width - corner, nearTop = y < corner, nearBottom = y >= height - corner;
+        if ((upper && nearLeft) || (left && nearTop)) return ResizeEdge.TopLeft;
+        if ((upper && nearRight) || (right && nearTop)) return ResizeEdge.TopRight;
+        if ((lower && nearLeft) || (left && nearBottom)) return ResizeEdge.BottomLeft;
+        if ((lower && nearRight) || (right && nearBottom)) return ResizeEdge.BottomRight;
+        if (left) return ResizeEdge.Left;
+        if (right) return ResizeEdge.Right;
+        if (upper) return ResizeEdge.Top;
+        return lower ? ResizeEdge.Bottom : ResizeEdge.None;
+    }
+
     /// <summary>Choose the monitor with most overlap, or the nearest work area when the saved monitor is gone.</summary>
     public static WindowRect WorkAreaFor(WindowRect window, IReadOnlyList<WindowRect> workAreas)
     {

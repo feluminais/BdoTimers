@@ -9,7 +9,7 @@
         FontFamily="{StaticResource UiFont}" FontSize="13" controls:Ui.TrackKeyboardFocus="True">
     <WindowChrome.WindowChrome>
         <!-- GlassFrameThickness 0,0,0,1 keeps the system drop shadow on a frameless window. -->
-        <WindowChrome CaptionHeight="44" ResizeBorderThickness="6,3,6,6" GlassFrameThickness="0,0,0,1"
+        <WindowChrome CaptionHeight="44" ResizeBorderThickness="8,5,8,8" GlassFrameThickness="0,0,0,1"
                       CornerRadius="0" UseAeroCaptionButtons="False" />
     </WindowChrome.WindowChrome>
     <Border x:Name="Frame" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1">
