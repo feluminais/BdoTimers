@@ -37,10 +37,11 @@ public partial class MainWindow : Window
     bool _placementPending;
     long _bellMenuClosedAt;
     bool _compactTabs;
-    // The size the last text size change asked for, which the screen may have held back; while the window keeps the size
-    // it got, the next change scales from this, so returning to a smaller text size restores the earlier window.
-    Size? _scaledSize;
-    Size _appliedSize;
+    // The placement the user chose, which the screens may hold back: a monitor asleep shrinks the window, and it returns
+    // to this when the monitor wakes; a text size change scales this, so a smaller text size restores the earlier window.
+    readonly WindowPlacementMemory _placement = new();
+    bool _inMoveLoop, _applying;
+    DispatcherTimer? _settleCheck;
 
     public MainWindow(MainViewModel viewModel, AppServices services)
     {
@@ -69,7 +70,8 @@ public partial class MainWindow : Window
         {
             if (e.PropertyName == nameof(HeroViewModel.HasNext)) UpdateTopBar();
         };
-        SizeChanged += (_, _) => UpdateTopBar();
+        SizeChanged += (_, _) => { UpdateTopBar(); NoteMoved(); };
+        LocationChanged += (_, _) => NoteMoved();
         StateChanged += (_, _) => OnStateChanged();
         IsVisibleChanged += (_, _) => { FollowShown(); if (IsVisible) QueuePlacementCheck(); };
     }
@@ -258,12 +260,21 @@ public partial class MainWindow : Window
             return;
         }
         var ratio = UiScale / previous.ScaleX;
-        var current = new Size(Width, Height);
-        var size = _scaledSize is { } asked && current == _appliedSize ? asked : current;
-        var target = new Size(size.Width * ratio, size.Height * ratio);
-        ApplyPlacement(WindowGeometry.Resize(new WindowRect(Left, Top, Width, Height), target.Width, target.Height));
-        _scaledSize = target;
-        _appliedSize = new Size(Width, Height);
+        var chosen = _placement.Chosen ?? NormalBounds();
+        var target = WindowGeometry.Resize(chosen, chosen.Width * ratio, chosen.Height * ratio);
+        _placement.Choose(target, VirtualScreen.WorkAreas(this));
+        ApplyPlacement(target);
+    }
+
+    WindowRect NormalBounds() => new(Left, Top, ActualWidth > 0 ? ActualWidth : Width, ActualHeight > 0 ? ActualHeight : Height);
+
+    /// <summary>A move or resize other than a drag, such as a keyboard snap; drags are taken when they end.</summary>
+    void NoteMoved()
+    {
+        if (_source is null || _inMoveLoop || _applying || WindowState != WindowState.Normal || !IsVisible) return;
+        var current = NormalBounds();
+        if (!current.IsValid) return;
+        _placement.Moved(current, VirtualScreen.WorkAreas(this), Environment.TickCount64);
     }
 
     void RestorePlacement(WindowPlacement? placement)
@@ -274,6 +285,7 @@ public partial class MainWindow : Window
             if (requested.IsValid)
             {
                 WindowStartupLocation = WindowStartupLocation.Manual;
+                _placement.Choose(requested, VirtualScreen.WorkAreas(this));
                 ApplyPlacement(requested);
                 return;
             }
@@ -293,8 +305,21 @@ public partial class MainWindow : Window
             if (_source is null || WindowState == WindowState.Minimized) return;
             var bounds = WindowState == WindowState.Normal ? new Rect(Left, Top, Width, Height) : RestoreBounds;
             if (bounds.IsEmpty || !double.IsFinite(bounds.Left) || !double.IsFinite(bounds.Top)) return;
-            ApplyPlacement(new WindowRect(bounds.Left, bounds.Top, bounds.Width, bounds.Height));
+            var current = new WindowRect(bounds.Left, bounds.Top, bounds.Width, bounds.Height);
+            ApplyPlacement(_placement.Request(current, VirtualScreen.WorkAreas(this), Environment.TickCount64));
         });
+    }
+
+    /// <summary>
+    /// After a change of screens, checks again once Windows has rearranged its windows, which can come after the change
+    /// is reported and would leave the window where Windows put it.
+    /// </summary>
+    void QueueSettleCheck()
+    {
+        _settleCheck ??= new DispatcherTimer(TimeSpan.FromMilliseconds(WindowPlacementMemory.SettleMilliseconds),
+            DispatcherPriority.Background, (_, _) => { _settleCheck!.Stop(); QueuePlacementCheck(); }, Dispatcher);
+        _settleCheck.Stop();
+        _settleCheck.Start();
     }
 
     void ApplyPlacement(WindowRect requested)
@@ -308,17 +333,43 @@ public partial class MainWindow : Window
             Width = Math.Max(requested.Width, MinWidth), Height = Math.Max(requested.Height, MinHeight)
         }, areas);
         if (WindowState != WindowState.Normal) return;
-        Left = clamped.Left;
-        Top = clamped.Top;
-        Width = clamped.Width;
-        Height = clamped.Height;
+        _placement.Applied(clamped);
+        // Each setter moves the window on its own, through placements between the old one and this.
+        _applying = true;
+        try
+        {
+            Left = clamped.Left;
+            Top = clamped.Top;
+            Width = clamped.Width;
+            Height = clamped.Height;
+        }
+        finally
+        {
+            _applying = false;
+        }
     }
 
     IntPtr WindowMessages(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
         const int WmDisplayChange = 0x007E, WmSettingChange = 0x001A, WmNcHitTest = 0x0084;
+        const int WmEnterSizeMove = 0x0231, WmExitSizeMove = 0x0232;
         const int HtMaxButton = 9;
-        if (message is WmDisplayChange or WmSettingChange) QueuePlacementCheck();
+        if (message is WmDisplayChange or WmSettingChange)
+        {
+            QueuePlacementCheck();
+            QueueSettleCheck();
+        }
+        if (message == WmEnterSizeMove) _inMoveLoop = true;
+        if (message == WmExitSizeMove)
+        {
+            _inMoveLoop = false;
+            // After the last layout pass, so the size is the one the drag ended at.
+            Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+            {
+                if (WindowState == WindowState.Normal && NormalBounds() is { IsValid: true } dragged)
+                    _placement.Choose(dragged, VirtualScreen.WorkAreas(this));
+            });
+        }
         if (message == WmNcHitTest && MainContent.IsEnabled)
         {
             var packed = lParam.ToInt64();
@@ -366,7 +417,9 @@ public partial class MainWindow : Window
 
     void SavePlacement()
     {
-        var bounds = WindowState == WindowState.Normal ? new Rect(Left, Top, ActualWidth, ActualHeight) : RestoreBounds;
+        // The chosen placement, so a window the screens hold back opens next time at the size it was given.
+        var bounds = _placement.Chosen is { IsValid: true } chosen ? new Rect(chosen.Left, chosen.Top, chosen.Width, chosen.Height)
+            : WindowState == WindowState.Normal ? new Rect(Left, Top, ActualWidth, ActualHeight) : RestoreBounds;
         if (bounds.IsEmpty) return;
         try
         {

@@ -201,6 +201,10 @@ bindings and automation names. Release packaging and signing: [releasing.md](rel
     while running, unplug/reconnect the saved monitor (also while hidden to tray), then show the app. Maximize/restore,
     title double-click, Win+arrows and Windows 11 maximize-hover Snap remain usable. Overlay preview and List/Card/Bar
     stay on their monitor and preserve click-through behavior after scale or monitor changes.
+    Turn the monitors off until Windows drops them, then on again: the window returns to the size and place it had,
+    also after Quit and restart while they were off. Win+arrow snap the window, then change display scale and back: it
+    keeps the snapped placement. Each corner resizes from about a fingertip along both of its sides, the top-right one
+    over Close too; a click inside Close still closes.
     Click Maximize/Restore repeatedly: each click changes the window size once and no white native button appears.
     Press Maximize, move away and release: it does not maximize. After a background inspection, bring the app forward
     from the taskbar, Alt+Tab and tray; repeat while minimized and after hiding to tray. It stays usable and can move
