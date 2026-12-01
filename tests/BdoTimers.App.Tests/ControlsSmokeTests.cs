@@ -233,10 +233,10 @@ public sealed class ControlsSmokeTests
                 WpfTest.Drain();
                 var search = (TextBox)panel.FindName("SearchBox");
                 var items = (StackPanel)panel.FindName("SettingsItems");
-                search.Text = "volume";
+                search.Text = "speech speed";
                 var rows = items.Children.OfType<FrameworkElement>().Where(row => row is not TextBlock && row.Visibility == Visibility.Visible).ToList();
                 Assert.Single(rows);
-                Assert.Equal("Volume", Assert.IsType<HeaderedContentControl>(rows[0]).Header);
+                Assert.Equal("Speech speed", Assert.IsType<HeaderedContentControl>(rows[0]).Header);
                 Assert.Single(items.Children.OfType<TextBlock>(), title => title.Visibility == Visibility.Visible);
                 search.Text = "no-such-setting";
                 Assert.Equal(Visibility.Visible, ((TextBlock)panel.FindName("NoResults")).Visibility);
