@@ -21,6 +21,13 @@ public class SoundLibraryTests
         Assert.Equal(expected, SoundKeys.Playable(key, appDefault, Only("mine.mp3")));
 
     [Theory]
+    [InlineData(null, null)]
+    [InlineData("gone.wav", null)]
+    [InlineData("ping", "ping")]
+    public void No_sound_as_the_app_sound_plays_nothing_for_timers_on_default(string? key, string? expected) =>
+        Assert.Equal(expected, SoundKeys.Playable(key, SoundKeys.None, Only("mine.mp3")));
+
+    [Theory]
     [InlineData("chimes", false)]
     [InlineData("mine.mp3", true)]
     [InlineData("organ", false)]

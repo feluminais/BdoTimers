@@ -72,6 +72,7 @@ public class JsonRoundTripTests
         CloseToTray = true,
         TextScale = 1.25,
         Volume = 0.5f,
+        VoiceVolume = 0.3f,
         AlertSound = BuiltInSounds.Chimes,
         TtsVoice = "af_heart",
         TtsRate = 2,
@@ -167,6 +168,7 @@ public class JsonRoundTripTests
         Assert.Equal(BuiltInSounds.Default, s.AlertSound);
         Assert.False(s.Autostart);
         Assert.Equal(0.5f, s.Volume);
+        Assert.Equal(0.8f, s.VoiceVolume);
         Assert.Equal(new GarmothWeek(), data.Garmoth);
         Assert.False(s.GarmothTracker);
         Assert.False(s.AgentAccess);

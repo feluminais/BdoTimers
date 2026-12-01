@@ -36,6 +36,7 @@ internal static class SavedDataValidation
         Require(double.IsFinite(settings.TextScale) && settings.TextScale is >= 1 and <= 1.5);
         Require(settings.DefaultLeadTimesMinutes is not null && settings.DefaultLeadTimesMinutes.All(m => m is >= 0 and <= 1440));
         Require(float.IsFinite(settings.Volume) && settings.Volume is >= 0 and <= 1 && settings.AlertSound is not null);
+        Require(float.IsFinite(settings.VoiceVolume) && settings.VoiceVolume is >= 0 and <= 1);
         Require(settings.Overlay is not null);
         Overlay(settings.Overlay);
         Require(settings.OverlayLeft is not { } left || double.IsFinite(left));

@@ -37,7 +37,7 @@ public sealed class AlertDispatcher(
         {
             var s = settings.Current;
             await TryAsync("tts", async () => await sound.PlayAsync(
-                await tts.SynthesizeAsync(text, s.TtsVoice, s.TtsRate), s.Volume));
+                await tts.SynthesizeAsync(text, s.TtsVoice, s.TtsRate), s.VoiceVolume));
         }
         finally { _audio.Release(); }
     }
@@ -77,8 +77,8 @@ public sealed class AlertDispatcher(
                 ? tts.SynthesizeAsync(message.Speech, s.TtsVoice, s.TtsRate)
                 : null;
             if (configs.FirstOrDefault(c => c.Sound.Enabled) is { } withSound
-                && await TryAsync("sound", () => sound.PlayAsync(
-                    SoundKeys.Playable(withSound.Sound.Key, s.AlertSound, userSounds.Exists), s.Volume)))
+                && SoundKeys.Playable(withSound.Sound.Key, s.AlertSound, userSounds.Exists) is { } key
+                && await TryAsync("sound", () => sound.PlayAsync(key, s.Volume)))
                 played.Add("sound");
             if (speech is not null && await TryAsync("tts", () => SpeakAsync(current, speech, s, test)))
                 played.Add("voice");
@@ -100,7 +100,7 @@ public sealed class AlertDispatcher(
                 || !eligible.Timers.Any(t => t.Alerts.Tts.Enabled)) return false;
             if (ReferenceEquals(eligible, spoken))
             {
-                await sound.PlayAsync(source, s.Volume);
+                await sound.PlayAsync(source, s.VoiceVolume);
                 return true;
             }
             spoken = eligible;

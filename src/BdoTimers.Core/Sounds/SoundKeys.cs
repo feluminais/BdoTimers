@@ -8,6 +8,9 @@ namespace BdoTimers.Core.Sounds;
 /// </summary>
 public static class SoundKeys
 {
+    /// <summary>The app-wide "No sound" choice: timers on Default play no sound, while voice and toast still alert.</summary>
+    public const string None = "none";
+
     public static bool IsBuiltIn(string key) => BuiltInSounds.All.Contains(key);
 
     public static bool IsUserKey(string key) =>
@@ -15,13 +18,17 @@ public static class SoundKeys
 
     /// <summary>
     /// The sound to play for a timer: its own key if playable, else the app-wide sound if playable, else the built-in
-    /// default. Covers keys from a newer version and user sounds that were removed.
+    /// default. Covers keys from a newer version and user sounds that were removed. Null when the app-wide sound is
+    /// <see cref="None"/>.
     /// </summary>
-    public static string Playable(string? key, string appDefault, Func<string, bool> userSoundExists)
+    public static string? Playable(string? key, string appDefault, Func<string, bool> userSoundExists)
     {
         foreach (var candidate in new[] { key, appDefault })
+        {
+            if (candidate == None) return null;
             if (candidate is not null && (IsBuiltIn(candidate) || IsUserKey(candidate) && userSoundExists(candidate)))
                 return candidate;
+        }
         return BuiltInSounds.Default;
     }
 }

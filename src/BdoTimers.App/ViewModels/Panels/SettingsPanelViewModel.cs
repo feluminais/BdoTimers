@@ -9,6 +9,7 @@ using BdoTimers.Core.Diagnostics;
 using BdoTimers.Core.Model;
 using BdoTimers.Core.Scheduling;
 using BdoTimers.Core.Seed;
+using BdoTimers.Core.Sounds;
 using BdoTimers.Core.Storage;
 using BdoTimers.Core.Updates;
 using BdoTimers.Core.Text;
@@ -235,6 +236,8 @@ public sealed partial class SettingsPanelViewModel : ObservableObject, IDraftPan
 
     public double Volume { get => Current.Volume; set => UpdateSettings(s => s with { Volume = (float)value }); }
 
+    public double VoiceVolume { get => Current.VoiceVolume; set => UpdateSettings(s => s with { VoiceVolume = (float)value }); }
+
     public Choice? Voice
     {
         get => Voices.FirstOrDefault(v => (string)v.Value! == Current.TtsVoice)
@@ -307,8 +310,9 @@ public sealed partial class SettingsPanelViewModel : ObservableObject, IDraftPan
         (s => s.AgentAccess, [nameof(AgentAccess)]),
         (s => s.Today, [nameof(ShowCurrentTimers), nameof(ShowDaily), nameof(ShowWeekly), nameof(ShowGarmoth), nameof(ShowNight)]),
         (s => s.TextScale, [nameof(TextSize)]),
-        (s => s.AlertSound, [nameof(AlertSound)]),
+        (s => s.AlertSound, [nameof(AlertSound), nameof(HasAlertSound)]),
         (s => s.Volume, [nameof(Volume)]),
+        (s => s.VoiceVolume, [nameof(VoiceVolume)]),
         (s => s.TtsVoice, [nameof(Voice)]),
         (s => s.TtsRate, [nameof(SpeechRate)]),
     ];
@@ -336,6 +340,9 @@ public sealed partial class SettingsPanelViewModel : ObservableObject, IDraftPan
         if (SoundError is null && Current.AlertSound == key) UpdateSettings(s => s with { AlertSound = new AppSettings().AlertSound });
         ReloadSounds();
     }
+
+    /// <summary>False while the app-wide sound is No sound, so its Test button and volume have nothing to act on.</summary>
+    public bool HasAlertSound => Current.AlertSound != SoundKeys.None;
 
     [RelayCommand]
     void PreviewSound() => _services.Audio.PlaySound(Current.AlertSound, Current.Volume);

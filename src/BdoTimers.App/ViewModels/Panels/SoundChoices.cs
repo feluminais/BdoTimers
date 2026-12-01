@@ -22,9 +22,12 @@ public static class SoundChoices
     public static string Label(string key) =>
         BuiltInLabels.TryGetValue(key, out var label) ? label : Path.GetFileNameWithoutExtension(key);
 
-    /// <summary>Choices for the app-wide alert sound; values are sound keys.</summary>
+    /// <summary>Choices for the app-wide alert sound, ending with No sound; values are sound keys.</summary>
     public static IReadOnlyList<Choice> ForApp(UserSounds sounds) =>
-        BuiltInSounds.All.Concat(sounds.Keys()).Select(k => new Choice(Label(k), k)).ToList();
+    [
+        .. BuiltInSounds.All.Concat(sounds.Keys()).Select(k => new Choice(Label(k), k)),
+        new("No sound", SoundKeys.None),
+    ];
 
     /// <summary>Choices for a timer: Default, every sound, Off. Values are <see cref="SoundAlert"/> records.</summary>
     public static IReadOnlyList<Choice> ForTimer(UserSounds sounds) =>

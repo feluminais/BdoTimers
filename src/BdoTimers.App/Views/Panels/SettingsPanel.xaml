@@ -300,14 +300,15 @@
                         <TextBlock Text="Default sound" Style="{StaticResource RowLabel}" Margin="0,0,0,4" />
                         <DockPanel>
                         <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Test sound" Margin="8,0,0,0"
-                                VerticalAlignment="Center" Command="{Binding PreviewSoundCommand}" />
+                                VerticalAlignment="Center" Command="{Binding PreviewSoundCommand}" IsEnabled="{Binding HasAlertSound}" />
                         <ComboBox DisplayMemberPath="Label" HorizontalAlignment="Left" ItemsSource="{Binding AlertSounds}" SelectedItem="{Binding AlertSound}" Width="130"
                                                 AutomationProperties.Name="Default sound" />
                         </DockPanel>
                     </StackPanel>
                 </Border>
-                <HeaderedContentControl Style="{StaticResource SearchSettingRow}" Header="Volume" Tag="Volume audio sound loudness">
-                    <Slider AutomationProperties.Name="Volume" Width="170" Minimum="0" Maximum="1" VerticalAlignment="Center" Value="{Binding Volume, Delay=250}" />
+                <HeaderedContentControl Style="{StaticResource SearchSettingRow}" Header="Volume" Tag="Sound volume audio loudness">
+                    <Slider AutomationProperties.Name="Sound volume" Width="170" Minimum="0" Maximum="1" VerticalAlignment="Center" Value="{Binding Volume, Delay=250}"
+                            IsEnabled="{Binding HasAlertSound}" />
                 </HeaderedContentControl>
                 <Border Style="{StaticResource SearchRow}" Tag="Your sounds + Add sound…">
                     <StackPanel>
@@ -347,6 +348,9 @@
                         </DockPanel>
                     </StackPanel>
                 </Border>
+                <HeaderedContentControl Style="{StaticResource SearchSettingRow}" Header="Volume" Tag="Voice volume speech loudness TTS">
+                    <Slider AutomationProperties.Name="Voice volume" Width="170" Minimum="0" Maximum="1" VerticalAlignment="Center" Value="{Binding VoiceVolume, Delay=250}" />
+                </HeaderedContentControl>
                 <HeaderedContentControl Style="{StaticResource SearchSettingRow}" Header="Speech speed" Tag="Speech speed rate TTS">
                     <Slider AutomationProperties.Name="Speech speed" Width="170" Minimum="-5" Maximum="5" IsSnapToTickEnabled="True" TickFrequency="1"
                             VerticalAlignment="Center" Value="{Binding SpeechRate, Delay=250}" />

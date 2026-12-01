@@ -9,7 +9,9 @@ public sealed record AppSettings
     /// <summary>Opt in to keeping timers and alerts running when the main window is closed.</summary>
     public bool CloseToTray { get; init; }
     public double TextScale { get; init; } = 1;
+    /// <summary>Volume of the alert sound; speech has its own, so a silent sound keeps the voice.</summary>
     public float Volume { get; init; } = 0.8f;
+    public float VoiceVolume { get; init; } = 0.8f;
     /// <summary>Sound key played for timers whose sound is "Default"; see <see cref="Sounds.SoundKeys"/>.</summary>
     public string AlertSound { get; init; } = BuiltInSounds.Default;
     /// <summary>A Kokoro voice id from the speech channel; null, or a voice that no longer exists, means the default.</summary>

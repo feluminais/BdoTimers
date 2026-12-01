@@ -19,7 +19,11 @@ public sealed class AudioPreview(
     /// <summary>Plays a sound at the current volume.</summary>
     public void PlaySound(string? key) => PlaySound(key, settings.Current.Volume);
 
-    public void PlaySound(string? key, float volume) => Run("Sound", cancel => sound.PlayAsync(Playable(key), volume, cancel));
+    /// <summary>Does nothing when the key resolves to No sound.</summary>
+    public void PlaySound(string? key, float volume)
+    {
+        if (Playable(key) is { } playable) Run("Sound", cancel => sound.PlayAsync(playable, volume, cancel));
+    }
 
     /// <summary>Speaks <paramref name="text"/> with the chosen voice and speed.</summary>
     public void Speak(string text) => Speak(text, settings.Current);
@@ -28,11 +32,11 @@ public sealed class AudioPreview(
     {
         var speech = await tts.SynthesizeAsync(text, s.TtsVoice, s.TtsRate);
         if (cancel.IsCancellationRequested) speech.Dispose();
-        else await sound.PlayAsync(speech, s.Volume, cancel);
+        else await sound.PlayAsync(speech, s.VoiceVolume, cancel);
     });
 
     /// <summary>The key that plays for a timer sound key; null means the app-wide alert sound.</summary>
-    string Playable(string? key) => SoundKeys.Playable(key, settings.Current.AlertSound, userSounds.Exists);
+    string? Playable(string? key) => SoundKeys.Playable(key, settings.Current.AlertSound, userSounds.Exists);
 
     async void Run(string area, Func<CancellationToken, Task> play)
     {
