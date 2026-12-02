@@ -122,6 +122,10 @@
                            Margin="0,12,0,0" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" />
                 <StackPanel x:Name="SettingsItems">
                 <TextBlock Text="Appearance" Style="{StaticResource SearchHeading}" Margin="0,4,0,4" panels:SettingsFilter.Category="General" />
+                <HeaderedContentControl Style="{StaticResource SearchSettingRow}" Header="Theme" Tag="Theme appearance palette colours Classic GitHub One Dark Dracula Night Owl Tokyo Night Catppuccin Mocha Gruvbox">
+                    <controls:CycleSelector ItemsSource="{Binding Themes}" SelectedItem="{Binding SelectedTheme}" ValueWidth="150"
+                                            AutomationProperties.Name="Theme" />
+                </HeaderedContentControl>
                 <HeaderedContentControl Style="{StaticResource SearchSettingRow}" Header="Text size" Tag="Text size display font accessibility scale Windows">
                     <controls:CycleSelector ItemsSource="{Binding TextSizes}" SelectedItem="{Binding TextSize}" ValueWidth="110"
                                             AutomationProperties.Name="Text size" />

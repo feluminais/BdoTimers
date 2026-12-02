@@ -63,6 +63,7 @@ public sealed class AppServices : IDisposable
     public BossTimetable Timetable { get; }
     public AgentHost Agent { get; }
     readonly ThemePreferences _theme;
+    internal void PreviewTheme(string? themeId) => _theme.Preview(themeId);
     IReadOnlyList<string> RecoveredFiles { get; }
 
     public AppServices(Application app, string dataDir)

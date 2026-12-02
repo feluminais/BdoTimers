@@ -4,6 +4,9 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Automation.Peers;
 using BdoTimers.App.Views.Panels;
+using BdoTimers.App.Overlay;
+using BdoTimers.App.Theme;
+using System.Windows.Media;
 using BdoTimers.App.ViewModels;
 using BdoTimers.App.ViewModels.Panels;
 using BdoTimers.App.Views;
@@ -409,6 +412,43 @@ public class DraftPanelTests
             Assert.Equal(panel.CloseToTray, services.Settings.Current.CloseToTray);
         });
     });
+
+    [Fact]
+    public void Theme_preview_updates_an_open_overlay_and_only_Save_keeps_it() => WpfTest.Run(() =>
+        WithServices(services =>
+        {
+            using var main = new MainViewModel(services);
+            var overlay = new OverlayWindow(new OverlayViewModel(services.Art));
+            try
+            {
+                overlay.Show();
+                var original = overlay.Foreground;
+                var panel = new SettingsPanelViewModel(services);
+                main.OpenPanel(panel);
+                panel.SelectedTheme = panel.Themes.Single(choice => Equals(choice.Value, "dracula"));
+                WpfTest.Drain();
+                var preview = ((SolidColorBrush)overlay.Foreground).Color;
+                var dracula = ThemeCatalog.Find("dracula")!.Build();
+                var expected = SystemParameters.HighContrast ? SystemColors.WindowTextColor : ((SolidColorBrush)dracula["TextBrush"]).Color;
+                Assert.Equal(expected, preview);
+                Assert.Equal(AppSettings.ClassicTheme, services.Settings.Current.ThemeId);
+                main.ClosePanel();
+                main.DiscardChangesCommand.Execute(null);
+                Assert.Same(original, overlay.Foreground);
+
+                foreach (var timer in services.Timers.Current.Timers)
+                    services.Timers.Modify(timer.Id, t => t with { Alerts = t.Alerts with { Tts = t.Alerts.Tts with { Enabled = false } } });
+                panel = new SettingsPanelViewModel(services);
+                main.OpenPanel(panel);
+                panel.SelectedTheme = panel.Themes.Single(choice => Equals(choice.Value, "dracula"));
+                main.FinishPanel().GetAwaiter().GetResult();
+                Assert.Equal("dracula", services.Settings.Current.ThemeId);
+                Assert.Equal(preview, ((SolidColorBrush)overlay.Foreground).Color);
+                services.Settings.Update(s => s with { ThemeId = "missing-theme" });
+                Assert.Same(original, overlay.Foreground);
+            }
+            finally { overlay.Close(); }
+        }));
 
     static TimerDef Timer() => new() { Name = "Old title", Kind = TimerKind.Countdown, Countdown = new(), Alerts = new() { Tts = new() { Enabled = false } } };
     static void WithServices(Action<AppServices> test)

@@ -8,6 +8,8 @@ public sealed record AppSettings
     public bool Autostart { get; init; }
     /// <summary>Opt in to keeping timers and alerts running when the main window is closed.</summary>
     public bool CloseToTray { get; init; }
+    public const string ClassicTheme = "classic";
+    public string ThemeId { get; init; } = ClassicTheme;
     public double TextScale { get; init; } = 1;
     /// <summary>Volume of the alert sound; speech has its own, so a silent sound keeps the voice.</summary>
     public float Volume { get; init; } = 0.8f;

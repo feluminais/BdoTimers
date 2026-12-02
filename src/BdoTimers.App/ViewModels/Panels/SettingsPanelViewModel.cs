@@ -4,6 +4,7 @@ using System.IO;
 using System.Windows;
 using Microsoft.Win32;
 using BdoTimers.App.Alerts;
+using BdoTimers.App.Theme;
 using BdoTimers.Core.Agent;
 using BdoTimers.Core.Diagnostics;
 using BdoTimers.Core.Model;
@@ -26,6 +27,7 @@ public sealed partial class SettingsPanelViewModel : ObservableObject, IDraftPan
     public bool RegionSaved => (string)Region.Value! == _services.Timers.Current.SelectedBossRegion;
     public bool HasChanges => _draft.HasChanges || !RegionSaved || DstMaintenanceChanged;
     bool _closed;
+    bool _previewingTheme;
     AppSettings _lastSettings;
     PreparedRestore? _preparedRestore;
 
@@ -52,6 +54,20 @@ public sealed partial class SettingsPanelViewModel : ObservableObject, IDraftPan
     [NotifyCanExecuteChangedFor(nameof(CheckForUpdatesCommand))]
     private bool _updateChecking;
     Uri? _releasePage;
+
+    public IReadOnlyList<Choice> Themes { get; } =
+        [new("Classic", AppSettings.ClassicTheme), .. ThemeCatalog.Presets.Select(preset => new Choice(preset.Name, preset.Id))];
+    public Choice SelectedTheme
+    {
+        get => Themes.FirstOrDefault(choice => Equals(choice.Value, Current.ThemeId)) ?? Themes[0];
+        set
+        {
+            if (value?.Value is not string id) return;
+            UpdateSettings(settings => settings with { ThemeId = id });
+            _previewingTheme = true;
+            _services.PreviewTheme(id);
+        }
+    }
 
     public IReadOnlyList<Choice> TextSizes { get; } = new[] { 1d, 1.1, 1.25, 1.5 }
         .Select(scale => new Choice($"{scale:P0}", scale)).ToList();
@@ -309,6 +325,7 @@ public sealed partial class SettingsPanelViewModel : ObservableObject, IDraftPan
         (s => s.GarmothTracker, [nameof(GarmothTracker)]),
         (s => s.AgentAccess, [nameof(AgentAccess)]),
         (s => s.Today, [nameof(ShowCurrentTimers), nameof(ShowDaily), nameof(ShowWeekly), nameof(ShowGarmoth), nameof(ShowNight)]),
+        (s => s.ThemeId, [nameof(SelectedTheme)]),
         (s => s.TextScale, [nameof(TextSize)]),
         (s => s.AlertSound, [nameof(AlertSound), nameof(HasAlertSound)]),
         (s => s.Volume, [nameof(Volume)]),
@@ -471,6 +488,7 @@ public sealed partial class SettingsPanelViewModel : ObservableObject, IDraftPan
 
     public void OnClosed()
     {
+        if (_previewingTheme) _services.PreviewTheme(null);
         Overlay.OnClosed();
         _services.Settings.Changed -= OnSettingsChanged;
         _closed = true;

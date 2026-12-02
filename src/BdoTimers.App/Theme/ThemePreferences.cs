@@ -8,13 +8,15 @@ using BdoTimers.Core.Storage;
 
 namespace BdoTimers.App.Theme;
 
-/// <summary>Applies Windows contrast and text preferences without restarting the app.</summary>
+/// <summary>Applies the selected palette, Windows contrast and text preferences without restarting the app.</summary>
 public sealed class ThemePreferences : IDisposable
 {
     readonly Application _application;
     readonly PersistentState<AppSettings> _settings;
-    readonly Dictionary<string, Brush> _palette = [];
-    readonly ResourceDictionary _theme;
+    readonly ResourceDictionary _palette = new();
+    readonly Dictionary<string, ResourceDictionary> _presets = [];
+    string? _preview;
+    string? _appliedTheme;
     bool? _highContrast;
     double _scale;
     bool _disposed;
@@ -23,8 +25,7 @@ public sealed class ThemePreferences : IDisposable
     {
         _application = application;
         _settings = settings;
-        _theme = application.Resources.MergedDictionaries.First(d => d.Contains("BgBrush"));
-        foreach (var key in PaletteKeys) _palette[key] = (Brush)_theme[key];
+        application.Resources.MergedDictionaries.Add(_palette);
         SystemParameters.StaticPropertyChanged += SystemParametersChanged;
         SystemEvents.UserPreferenceChanged += UserPreferenceChanged;
         settings.Changed += ApplyOnDispatcher;
@@ -64,14 +65,34 @@ public sealed class ThemePreferences : IDisposable
         else _application.Dispatcher.BeginInvoke(Apply);
     }
 
+    internal void Preview(string? themeId)
+    {
+        _preview = themeId;
+        Apply();
+    }
+
     void Apply()
     {
         if (_disposed) return;
         var contrast = SystemParameters.HighContrast;
-        if (_highContrast != contrast)
+        var themeId = _preview ?? _settings.Current.ThemeId;
+        if (_highContrast != contrast || _appliedTheme != themeId)
         {
-            foreach (var key in PaletteKeys) _theme[key] = contrast ? ContrastBrush(key) : _palette[key];
+            _palette.MergedDictionaries.Clear();
+            if (contrast)
+            {
+                var systemPalette = new ResourceDictionary();
+                foreach (var key in PaletteKeys) systemPalette[key] = ContrastBrush(key);
+                _palette.MergedDictionaries.Add(systemPalette);
+            }
+            else if (ThemeCatalog.Find(themeId) is { } preset)
+            {
+                if (!_presets.TryGetValue(preset.Id, out var built)) _presets[preset.Id] = built = preset.Build();
+                _palette.MergedDictionaries.Add(built);
+            }
+
             _highContrast = contrast;
+            _appliedTheme = themeId;
         }
         var userScale = _settings.Current.TextScale;
         if (!double.IsFinite(userScale)) userScale = 1;
@@ -114,5 +135,6 @@ public sealed class ThemePreferences : IDisposable
         SystemParameters.StaticPropertyChanged -= SystemParametersChanged;
         SystemEvents.UserPreferenceChanged -= UserPreferenceChanged;
         _settings.Changed -= ApplyOnDispatcher;
+        _application.Resources.MergedDictionaries.Remove(_palette);
     }
 }

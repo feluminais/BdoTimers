@@ -31,6 +31,15 @@ public class UiShots
             if (name == "timers") CaptureThirdHorse(window, services);
             if (name == "schedule") CaptureMonth(window, services);
         }
+        foreach (var preset in Theme.ThemeCatalog.Presets)
+        {
+            services.Settings.Update(s => s with { ThemeId = preset.Id });
+            SelectTab(window, "TodayTab");
+            UiCapture.Save(window, $"theme-{preset.Id}-today.png");
+            SelectTab(window, "CustomTab");
+            UiCapture.Save(window, $"theme-{preset.Id}-timers.png");
+        }
+        services.Settings.Update(s => s with { ThemeId = AppSettings.ClassicTheme });
         CaptureSettings(window, main);
         CapturePanels(window, services, main);
     }));

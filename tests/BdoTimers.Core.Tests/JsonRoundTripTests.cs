@@ -70,6 +70,7 @@ public class JsonRoundTripTests
     {
         Autostart = true,
         CloseToTray = true,
+        ThemeId = "dracula",
         TextScale = 1.25,
         Volume = 0.5f,
         VoiceVolume = 0.3f,
@@ -161,6 +162,7 @@ public class JsonRoundTripTests
 
         var data = JsonSerializer.Deserialize<AppData>(timers, JsonDefaults.Options)!;
         var s = JsonSerializer.Deserialize<AppSettings>(settings, JsonDefaults.Options)!;
+        Assert.Equal(AppSettings.ClassicTheme, s.ThemeId);
 
         Assert.Null(data.Timers.Single().Countdown!.StartedAtUtc);
         Assert.Null(data.Timers.Single().ImageFile);

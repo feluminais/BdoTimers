@@ -73,6 +73,16 @@ Inter font
 Alert sounds
   CC0; sources in licenses\Sounds.txt
 
+Theme presets: colour values from the published palettes of these editor themes, all under the MIT License; each
+name belongs to its project
+  GitHub Dark (Primer, Copyright (c) GitHub Inc.): https://github.com/primer/github-vscode-theme
+  One Dark (Copyright (c) GitHub Inc., from the Atom editor): https://github.com/atom/atom/tree/master/packages/one-dark-ui
+  Dracula (Copyright (c) Dracula Theme): https://github.com/dracula/dracula-theme
+  Night Owl (Copyright (c) Sarah Drasner): https://github.com/sdras/night-owl-vscode-theme
+  Tokyo Night (Copyright (c) enkia): https://github.com/enkia/tokyo-night-vscode-theme
+  Catppuccin (Copyright (c) Catppuccin): https://github.com/catppuccin/catppuccin
+  Gruvbox (Copyright (c) Pavel Pertsev): https://github.com/morhetz/gruvbox
+
 
 SETUP
 =====

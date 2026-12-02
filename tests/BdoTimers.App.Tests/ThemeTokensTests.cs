@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Media;
 using BdoTimers.App.Theme;
+using BdoTimers.Core.Model;
 
 namespace BdoTimers.App.Tests;
 
@@ -17,20 +18,42 @@ public class ThemeTokensTests
         Assert.Empty(brushes.Except(ThemePreferences.PaletteKeys));
     });
 
-    [Fact]
-    public void Text_colours_keep_their_contrast_on_every_card() => WpfTest.Run(() =>
+    public static TheoryData<string> Themes()
     {
-        var tokens = Tokens();
+        var themes = new TheoryData<string> { AppSettings.ClassicTheme };
+        foreach (var preset in ThemeCatalog.Presets) themes.Add(preset.Id);
+        return themes;
+    }
+
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public void Text_colours_keep_their_contrast_on_every_card(string themeId) => WpfTest.Run(() =>
+    {
+        var tokens = new ResourceDictionary();
+        tokens.MergedDictionaries.Add(Tokens());
+        var preset = ThemeCatalog.Find(themeId);
+        if (preset is not null) tokens.MergedDictionaries.Add(preset.Build());
         double L(string key) => Luminance(((SolidColorBrush)tokens[key]).Color);
         double Ratio(string a, string b) => (Math.Max(L(a), L(b)) + .05) / (Math.Min(L(a), L(b)) + .05);
+        // Classic's true black allows a stricter bar for body text; presets keep their own surfaces and stay well above AAA.
+        var textRatio = preset is null ? 12 : 10;
         foreach (var card in new[] { "CardBrush", "IndigoCardBrush", "ForestCardBrush", "PanelBrush" })
         {
-            Assert.True(Ratio("TextBrush", card) >= 12, $"text on {card}");
+            Assert.True(Ratio("TextBrush", card) >= textRatio, $"text on {card}");
             Assert.True(Ratio("SubtleBrush", card) >= 7, $"secondary on {card}");
             Assert.True(Ratio("PastBrush", card) >= 3.5, $"dim on {card}");
             Assert.True(Ratio("DangerBrush", card) >= 4.5, $"danger on {card}");
         }
-        Assert.Equal(Colors.Black, ((SolidColorBrush)tokens["BgBrush"]).Color);
+        if (preset is null) Assert.Equal(Colors.Black, ((SolidColorBrush)tokens["BgBrush"]).Color);
+        else
+        {
+            Assert.Equal(ThemePreferences.PaletteKeys.Except(["DimBrush"]).Order(), preset.Build().Keys.Cast<string>().Order());
+            foreach (var role in new[] { "AccentTextBrush", "TimersAccentBrush", "AmberBrush", "EmberBrush", "GoodBrush" })
+                Assert.True(Ratio(role, "RaisedBrush") >= 4.5, role);
+            Assert.True(Ratio("HoverTextBrush", "DangerFillBrush") >= 4.5, "close button hover");
+            foreach (var stop in ((LinearGradientBrush)tokens["BronzeBrush"]).GradientStops)
+                Assert.True((Luminance(stop.Color) + .05) / (L("OnBronzeBrush") + .05) >= 4.5);
+        }
     });
 
     [Fact]
