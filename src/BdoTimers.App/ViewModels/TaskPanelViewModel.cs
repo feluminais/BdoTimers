@@ -7,15 +7,18 @@ using CommunityToolkit.Mvvm.Input;
 namespace BdoTimers.App.ViewModels;
 
 /// <summary>
-/// A task of a Today panel; the first of a list shows the list's name when more than one list is on. A task with sub-tasks
-/// is one line, with how far along it is, and opens to show them under it.
+/// A task of a Today panel; the first of a list shows the list's name when more than one list is on. Its name opens the
+/// To-do screen. A task with sub-tasks is one line, with how far along it is, and its arrow opens them under it.
 /// </summary>
 public sealed partial class ListedTask : ObservableObject
 {
-    public ListedTask(string? listName, TodoRowViewModel row)
+    readonly Action _showTodo;
+
+    public ListedTask(string? listName, TodoRowViewModel row, Action showTodo)
     {
         _listName = listName;
         Row = row;
+        _showTodo = showTodo;
         row.Children.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasChildren));
     }
 
@@ -26,6 +29,9 @@ public sealed partial class ListedTask : ObservableObject
 
     [RelayCommand]
     void ToggleExpanded() => IsExpanded = !IsExpanded;
+
+    [RelayCommand]
+    void ShowTodo() => _showTodo();
 }
 
 /// <summary>
@@ -89,7 +95,7 @@ public sealed partial class TaskPanelViewModel : ObservableObject
         var open = OpenTasks(lists.Count > 1);
         // A task that stays keeps its line, so one that was opened stays open while its sub-tasks are ticked.
         Tasks.Sync(open.Take(MaxTasks), (task, next) => ReferenceEquals(task.Row, next.Row),
-            next => new ListedTask(next.ListName, next.Row), (task, next) => task.ListName = next.ListName);
+            next => new ListedTask(next.ListName, next.Row, _showTodo), (task, next) => task.ListName = next.ListName);
         Footer = !HasLists ? "To-do" : open.Count > MaxTasks ? $"+{open.Count - MaxTasks} more" : null;
         UpdateShown();
     }

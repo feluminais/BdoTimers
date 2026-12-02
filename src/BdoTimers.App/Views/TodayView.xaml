@@ -232,8 +232,8 @@
             </Button>
         </DataTemplate>
 
-        <!-- A task: the list's name above the first of its tasks when more than one list is on. A task with sub-tasks opens them
-             under itself, from its name or its arrow. -->
+        <!-- A task: the list's name above the first of its tasks when more than one list is on. Its name opens the To-do
+             screen; a task with sub-tasks opens them under itself from its arrow. -->
         <DataTemplate DataType="{x:Type vm:ListedTask}">
             <StackPanel>
                 <TextBlock Text="{Binding ListName}" Style="{StaticResource LabelText}" Margin="0,6,0,0"
@@ -247,14 +247,10 @@
                             Visibility="Collapsed" />
                     <TextBlock DockPanel.Dock="Right" Text="{Binding Row.PartialProgress}" FontSize="11" Margin="6,4,0,0"
                                Foreground="{DynamicResource SubtleBrush}" />
-                    <Grid>
-                        <TextBlock x:Name="PlainName" DataContext="{Binding Row}" Text="{Binding Text}" Style="{StaticResource TodoRowText}"
-                                   Margin="6,4,0,2" />
-                        <Button x:Name="OpenTask" Style="{StaticResource TodoOpenButton}" Command="{Binding ToggleExpandedCommand}"
-                                HorizontalContentAlignment="Left" AutomationProperties.Name="{Binding Row.AutomationName}" Visibility="Collapsed">
-                            <TextBlock DataContext="{Binding Row}" Text="{Binding Text}" Style="{StaticResource TodoRowText}" Margin="6,4,0,2" />
-                        </Button>
-                    </Grid>
+                    <Button x:Name="OpenTask" Style="{StaticResource TodoOpenButton}" Command="{Binding ShowTodoCommand}" ToolTip="To-do"
+                            HorizontalContentAlignment="Left" AutomationProperties.Name="{Binding Row.AutomationName}">
+                        <TextBlock DataContext="{Binding Row}" Text="{Binding Text}" Style="{StaticResource TodoRowText}" Margin="6,4,0,2" />
+                    </Button>
                 </DockPanel>
                 <ItemsControl ItemsSource="{Binding Row.Children}" Margin="24,0,0,0" Focusable="False"
                               Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVisibility}}" />
@@ -262,8 +258,6 @@
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding HasChildren}" Value="True">
                     <Setter TargetName="Arrow" Property="Visibility" Value="Visible" />
-                    <Setter TargetName="PlainName" Property="Visibility" Value="Collapsed" />
-                    <Setter TargetName="OpenTask" Property="Visibility" Value="Visible" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsExpanded}" Value="True">
                     <Setter TargetName="Arrow" Property="Content" Value="&#xE70E;" />

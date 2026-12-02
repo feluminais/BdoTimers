@@ -99,7 +99,8 @@ public class TodayViewTests
             foreach (var list in services.Todos.Current.Lists) services.Todos.SetEnabled(list.Id, true);
             var host = new Host();
             var todo = new TodoViewModel(services, host);
-            var today = new TodayViewModel(services, host, new CustomViewModel(services, host), todo, () => { }, () => { }, () => { });
+            var shownTodo = 0;
+            var today = new TodayViewModel(services, host, new CustomViewModel(services, host), todo, () => { }, () => shownTodo++, () => { });
             var view = new TodayView { DataContext = today };
             var window = new Window { Content = new Border { Padding = new Thickness(22, 18, 22, 20), Child = view }, Width = 960, Height = 900,
                 Left = -10000, Top = -10000, ShowInTaskbar = false, FontSize = 13 };
@@ -117,7 +118,7 @@ public class TodayViewTests
                 CheckBox[] Sub(FrameworkElement panel, ListedTask task) => PanelFocusScope.Descendants(panel).OfType<CheckBox>()
                     .Where(c => task.Row.Children.Any(child => child.ToggleCommand == c.Command)).ToArray();
 
-                // Closed: the line says how far along it is, and its name and arrow are what opens it.
+                // Closed: the line says how far along it is, and its arrow is what opens it.
                 Assert.True(Part(weekly, parent, "Arrow").IsVisible);
                 Assert.True(Part(weekly, parent, "OpenTask").IsVisible);
                 Assert.All(Sub(weekly, parent), box => Assert.False(box.IsVisible));
@@ -145,20 +146,26 @@ public class TodayViewTests
                     today.Weekly.Summary);
                 Assert.All(Sub(weekly, parent), box => Assert.True(box.IsVisible));
 
-                // Its name closes it again.
-                Part(weekly, parent, "OpenTask").Command.Execute(null);
+                // Its arrow closes it again.
+                Part(weekly, parent, "Arrow").Command.Execute(null);
                 WpfTest.Drain();
 
                 Assert.False(parent.IsExpanded);
                 Assert.All(Sub(weekly, parent), box => Assert.False(box.IsVisible));
                 Assert.Equal("Show sub-tasks", Part(weekly, parent, "Arrow").ToolTip);
 
-                // A task with no sub-tasks has no arrow, and nothing in its line is a button.
+                // The name of a task with sub-tasks goes to To-do and leaves it closed.
+                Part(weekly, parent, "OpenTask").Command.Execute(null);
+                Assert.Equal(1, shownTodo);
+                Assert.False(parent.IsExpanded);
+
+                // A task with no sub-tasks has no arrow, and its name goes to To-do too.
                 var daily = (FrameworkElement)view.FindName("DailyPanel");
                 var plain = today.Daily.Tasks.First(task => !task.HasChildren);
                 Assert.False(Part(daily, plain, "Arrow").IsVisible);
-                Assert.False(Part(daily, plain, "OpenTask").IsVisible);
-                Assert.DoesNotContain(PanelFocusScope.Descendants(daily).OfType<Button>(), b => b.IsVisible && ReferenceEquals(b.DataContext, plain));
+                Assert.True(Part(daily, plain, "OpenTask").IsVisible);
+                Part(daily, plain, "OpenTask").Command.Execute(null);
+                Assert.Equal(2, shownTodo);
             }
             finally { window.Close(); }
         }
@@ -166,7 +173,7 @@ public class TodayViewTests
     });
 
     [Fact]
-    public void A_task_panel_heading_is_the_button_that_opens_its_list_and_the_text_of_a_task_is_not() => WpfTest.Run(() =>
+    public void A_task_panel_heading_opens_its_list_and_the_text_of_a_task_opens_To_do() => WpfTest.Run(() =>
     {
         var path = Path.Combine(Path.GetTempPath(), "BdoTimers.Today." + Guid.NewGuid().ToString("N"));
         try
@@ -205,9 +212,12 @@ public class TodayViewTests
                 Assert.Equal(services.Todos.Current.Lists.Single(l => l.Cadence == TodoCadence.Daily).Name,
                     Assert.IsType<TodoListPanelViewModel>(host.Opened).Name);
 
-                // The text of a task is only text.
+                // A click on the text of a task goes to To-do.
                 var plain = today.Daily.Tasks.First(task => !task.HasChildren);
-                Assert.Null(ButtonAt(PanelFocusScope.Descendants(daily).OfType<TextBlock>().First(t => t.IsVisible && t.Text == plain.Row.Text)));
+                var taskButton = ButtonAt(PanelFocusScope.Descendants(daily).OfType<TextBlock>().First(t => t.IsVisible && t.Text == plain.Row.Text));
+                Assert.Same(plain, Assert.IsType<Button>(taskButton).DataContext);
+                taskButton.Command.Execute(null);
+                Assert.Equal(1, shownTodo);
 
                 // With several lists on there is no one list to open, and the heading goes to To-do.
                 services.Todos.SetEnabled(services.Todos.CreateList(TodoCadence.Weekly, services.Settings.Current), true);
@@ -216,7 +226,7 @@ public class TodayViewTests
                 heading = Heading("Weekly tasks");
                 Assert.Equal("To-do", heading.ToolTip);
                 heading.Command.Execute(null);
-                Assert.Equal(1, shownTodo);
+                Assert.Equal(2, shownTodo);
                 Assert.Null(host.Opened);
             }
             finally { window.Close(); }
