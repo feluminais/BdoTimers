@@ -44,7 +44,7 @@ public sealed class ThemePreferences : IDisposable
         "UpdateBrush", "AmberBrush", "EmberBrush", "GoodBrush", "TimersAccentBrush", "BronzeBrush", "OnBronzeBrush",
         "IndigoCardBrush", "IndigoRaisedBrush", "IndigoLineBrush", "IndigoLineStrongBrush", "IndigoLineHoverBrush",
         "IndigoHoverFillBrush", "ForestCardBrush", "ForestRaisedBrush", "ForestLineBrush", "ForestLineStrongBrush",
-        "ForestLineHoverBrush", "ForestHoverFillBrush",
+        "ForestLineHoverBrush", "ForestHoverFillBrush", "ForestAccentBrush",
     ];
 
     void SystemParametersChanged(object? sender, PropertyChangedEventArgs e) => RefreshSystemPreferences();

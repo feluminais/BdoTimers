@@ -57,6 +57,8 @@
     <SolidColorBrush x:Key="ForestLineStrongBrush" Color="#4DA4AC6C" />
     <SolidColorBrush x:Key="ForestLineHoverBrush" Color="#7AA4AC6C" />
     <SolidColorBrush x:Key="ForestHoverFillBrush" Color="#17A4AC6C" />
+    <!-- To-do counts, checkboxes, kill rings and progress lines. -->
+    <SolidColorBrush x:Key="ForestAccentBrush" Color="#B9C07E" />
 
     <ScaleTransform x:Key="UiScaleTransform" ScaleX="1" ScaleY="1" />
 

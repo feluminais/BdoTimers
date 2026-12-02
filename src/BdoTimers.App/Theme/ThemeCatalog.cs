@@ -58,6 +58,7 @@ internal sealed record ThemePreset(
             ["ForestLineStrongBrush"] = Solid(good, 0x4D),
             ["ForestLineHoverBrush"] = Solid(good, 0x7A),
             ["ForestHoverFillBrush"] = Solid(good, 0x17),
+            ["ForestAccentBrush"] = Solid(good),
         };
         var bronze = new LinearGradientBrush(Mix(text, accent, .2), accent, 90);
         bronze.Freeze();

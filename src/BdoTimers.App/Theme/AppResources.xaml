@@ -77,17 +77,17 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource GoodBrush}" />
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource ForestAccentBrush}" />
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Mark" Property="Text" Value="✓" />
-                            <Setter TargetName="Box" Property="Background" Value="{DynamicResource GoodBrush}" />
-                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource GoodBrush}" />
+                            <Setter TargetName="Box" Property="Background" Value="{DynamicResource ForestAccentBrush}" />
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource ForestAccentBrush}" />
                         </Trigger>
                         <Trigger Property="IsChecked" Value="{x:Null}">
                             <Setter TargetName="Mark" Property="Text" Value="−" />
-                            <Setter TargetName="Box" Property="Background" Value="{DynamicResource GoodBrush}" />
-                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource GoodBrush}" />
+                            <Setter TargetName="Box" Property="Background" Value="{DynamicResource ForestAccentBrush}" />
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource ForestAccentBrush}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Box" Property="Opacity" Value="0.45" />
@@ -108,11 +108,11 @@
         <Setter Property="BorderBrush" Value="{DynamicResource ForestLineStrongBrush}" />
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="BorderBrush" Value="{DynamicResource GoodBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource ForestAccentBrush}" />
             </Trigger>
             <DataTrigger Binding="{Binding IsDone}" Value="True">
-                <Setter Property="Background" Value="{DynamicResource GoodBrush}" />
-                <Setter Property="BorderBrush" Value="{DynamicResource GoodBrush}" />
+                <Setter Property="Background" Value="{DynamicResource ForestAccentBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource ForestAccentBrush}" />
                 <Setter Property="Foreground" Value="{DynamicResource OnBronzeBrush}" />
             </DataTrigger>
         </Style.Triggers>
@@ -127,7 +127,7 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
-    <!-- A list's progress: a green line over a hairline -->
+    <!-- A list's progress: a to-do accent line over a hairline -->
     <Style x:Key="TodoProgress" TargetType="ProgressBar">
         <Setter Property="Height" Value="2" />
         <Setter Property="Maximum" Value="1" />
@@ -137,7 +137,7 @@
                 <ControlTemplate TargetType="ProgressBar">
                     <Grid>
                         <Border x:Name="PART_Track" Background="{DynamicResource ForestLineStrongBrush}" />
-                        <Border x:Name="PART_Indicator" Background="{DynamicResource GoodBrush}" HorizontalAlignment="Left" />
+                        <Border x:Name="PART_Indicator" Background="{DynamicResource ForestAccentBrush}" HorizontalAlignment="Left" />
                     </Grid>
                 </ControlTemplate>
             </Setter.Value>

@@ -291,7 +291,7 @@
         <DataTemplate DataType="{x:Type vm:GarmothViewModel}">
             <StackPanel>
                 <DockPanel>
-                    <TextBlock DockPanel.Dock="Right" Text="{Binding Summary}" FontSize="12" Foreground="{DynamicResource GoodBrush}"
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding Summary}" FontSize="12" Foreground="{DynamicResource ForestAccentBrush}"
                                Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
                     <TextBlock Text="Garmoth" Style="{StaticResource PanelHeading}" />
                 </DockPanel>
@@ -319,7 +319,7 @@
                 <Button Style="{StaticResource NameButton}" HorizontalAlignment="Stretch" Command="{Binding OpenListCommand}"
                         ToolTip="{Binding HeadingTip}" AutomationProperties.Name="{Binding Heading}">
                     <DockPanel>
-                        <TextBlock DockPanel.Dock="Right" Text="{Binding Summary}" FontSize="12" Foreground="{DynamicResource GoodBrush}"
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding Summary}" FontSize="12" Foreground="{DynamicResource ForestAccentBrush}"
                                    Typography.NumeralAlignment="Tabular" VerticalAlignment="Center"
                                    Visibility="{Binding HasLists, Converter={StaticResource BoolToVisibility}}" />
                         <TextBlock Text="{Binding Heading}" Style="{StaticResource PanelHeading}" />
