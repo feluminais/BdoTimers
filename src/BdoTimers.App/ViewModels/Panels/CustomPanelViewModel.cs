@@ -116,6 +116,7 @@ public sealed partial class CustomPanelViewModel : ObservableObject, IDraftPanel
         _name = timer.Name;
         _images = [services.Art.For(timer)];
         _hasPicture = timer.ImageFile is not null;
+        PicturePositions = PicturePosition.All(timer.ImageAlignment, SetPicturePosition);
         _alertsOn = timer.Enabled;
         IsCountdown = timer.Kind == TimerKind.Countdown;
         IsWeekly = timer.Kind == TimerKind.Scheduled;
@@ -379,6 +380,8 @@ public sealed partial class CustomPanelViewModel : ObservableObject, IDraftPanel
     partial void OnActiveChanged(bool value) =>
         Modify(t => t.Scheduled is { } spec ? t with { Scheduled = spec with { Off = !value } } : t);
 
+    public IReadOnlyList<PicturePosition> PicturePositions { get; }
+
     [RelayCommand]
     void ChoosePicture()
     {
@@ -396,9 +399,18 @@ public sealed partial class CustomPanelViewModel : ObservableObject, IDraftPanel
 
     void ReplacePicture(string? file)
     {
-        Modify(t => t with { ImageFile = file });
+        // A new picture starts centred.
+        Modify(t => t with { ImageFile = file, ImageAlignment = PictureAlignment.Center });
         Images = [_services.Art.For(Timer)];
         HasPicture = file is not null;
+        PicturePosition.Mark(PicturePositions, PictureAlignment.Center);
+    }
+
+    void SetPicturePosition(PictureAlignment alignment)
+    {
+        Modify(t => t with { ImageAlignment = alignment });
+        Images = [_services.Art.For(Timer)];
+        PicturePosition.Mark(PicturePositions, alignment);
     }
 
     void DeleteTimer()

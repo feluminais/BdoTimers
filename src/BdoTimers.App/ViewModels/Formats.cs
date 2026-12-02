@@ -25,5 +25,5 @@ public static class Formats
     /// <summary>The same while a spawn keeps its time and bosses and they keep their names and pictures, so what's shown for
     /// it is built only when that changes.</summary>
     public static string SpawnKey(SpawnGroup group) =>
-        $"{group.AtUtc:O}|{string.Join(",", group.Bosses.Select(b => $"{b.Id}:{b.Name}:{b.ImageFile}"))}";
+        $"{group.AtUtc:O}|{string.Join(",", group.Bosses.Select(b => $"{b.Id}:{b.Name}:{b.ImageFile}:{b.ImageAlignment}"))}";
 }

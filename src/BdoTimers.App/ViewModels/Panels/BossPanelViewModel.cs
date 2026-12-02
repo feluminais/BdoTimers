@@ -59,6 +59,7 @@ public sealed partial class BossPanelViewModel : ObservableObject, IDraftPanel
         _name = boss.Name;
         _images = [services.Art.For(boss)];
         _hasPicture = boss.ImageFile is not null;
+        PicturePositions = PicturePosition.All(boss.ImageAlignment, SetPicturePosition);
         IsAdded = boss.AddedByUser;
         // A boss the player added is mostly its spawn times.
         _showTimes = IsAdded;
@@ -107,6 +108,8 @@ public sealed partial class BossPanelViewModel : ObservableObject, IDraftPanel
     [RelayCommand]
     void ToggleTimes() => ShowTimes = !ShowTimes;
 
+    public IReadOnlyList<PicturePosition> PicturePositions { get; }
+
     [RelayCommand]
     void ChoosePicture()
     {
@@ -124,9 +127,18 @@ public sealed partial class BossPanelViewModel : ObservableObject, IDraftPanel
 
     void ReplacePicture(string? file)
     {
-        _editor.Modify(t => t with { ImageFile = file });
+        // A new picture starts centred.
+        _editor.Modify(t => t with { ImageFile = file, ImageAlignment = PictureAlignment.Center });
         Images = [_services.Art.For(Boss)];
         HasPicture = file is not null;
+        PicturePosition.Mark(PicturePositions, PictureAlignment.Center);
+    }
+
+    void SetPicturePosition(PictureAlignment alignment)
+    {
+        _editor.Modify(t => t with { ImageAlignment = alignment });
+        Images = [_services.Art.For(Boss)];
+        PicturePosition.Mark(PicturePositions, alignment);
     }
 
     void RemoveBoss()

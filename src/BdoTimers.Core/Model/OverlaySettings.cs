@@ -69,6 +69,7 @@ public sealed record OverlaySettings
     public string BackgroundColor { get; init; } = DefaultBackgroundColor;
     /// <summary>A picture's file name inside the app's images folder; it replaces the colour.</summary>
     public string? BackgroundImage { get; init; }
+    public PictureAlignment BackgroundImageAlignment { get; init; }
     public double BackgroundOpacity { get; init; } = 0.85;
     /// <summary>0.2 to 1.</summary>
     public double TextOpacity { get; init; } = 1.0;

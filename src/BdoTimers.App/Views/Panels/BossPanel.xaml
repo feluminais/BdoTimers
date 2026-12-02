@@ -17,6 +17,15 @@
                 <Button.ContextMenu>
                     <ContextMenu>
                         <MenuItem Header="Choose picture…" Command="{Binding ChoosePictureCommand}" />
+                        <MenuItem Header="Position" ItemsSource="{Binding PicturePositions}" IsEnabled="{Binding HasPicture}">
+                            <MenuItem.ItemContainerStyle>
+                                <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                                    <Setter Property="Header" Value="{Binding Label}" />
+                                    <Setter Property="Command" Value="{Binding PickCommand}" />
+                                    <Setter Property="IsChecked" Value="{Binding IsSelected, Mode=OneWay}" />
+                                </Style>
+                            </MenuItem.ItemContainerStyle>
+                        </MenuItem>
                         <MenuItem Header="Remove picture" Command="{Binding RemovePictureCommand}" IsEnabled="{Binding HasPicture}" />
                     </ContextMenu>
                 </Button.ContextMenu>

@@ -232,11 +232,22 @@ public sealed partial class OverlayViewModel(ArtLibrary art) : ObservableObject
     /// <summary>The picture when it can be read, else the colour.</summary>
     void UpdateBackground(OverlaySettings settings)
     {
-        var key = $"{settings.BackgroundColor}|{settings.BackgroundImage}";
+        var key = $"{settings.BackgroundColor}|{settings.BackgroundImage}|{settings.BackgroundImageAlignment}";
         if (key == _backgroundKey) return;
         _backgroundKey = key;
         Brush brush = settings.BackgroundImage is { } file && art.UserPicture(file) is { } picture
-            ? new ImageBrush(picture) { Stretch = Stretch.UniformToFill }
+            ? new ImageBrush(picture)
+            {
+                Stretch = Stretch.UniformToFill,
+                AlignmentX = settings.BackgroundImageAlignment switch
+                {
+                    PictureAlignment.Left => AlignmentX.Left, PictureAlignment.Right => AlignmentX.Right, _ => AlignmentX.Center,
+                },
+                AlignmentY = settings.BackgroundImageAlignment switch
+                {
+                    PictureAlignment.Top => AlignmentY.Top, PictureAlignment.Bottom => AlignmentY.Bottom, _ => AlignmentY.Center,
+                },
+            }
             : new SolidColorBrush(ToColor(RgbColor.TryParseHex(settings.BackgroundColor, out var c) ? c : FallbackColor));
         brush.Freeze();
         Background = brush;

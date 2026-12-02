@@ -57,7 +57,7 @@ public sealed class ArtLibrary(string imagesDir)
     /// the placeholder.</summary>
     public ArtPicture For(TimerDef timer)
     {
-        if (timer.ImageFile is { } file) return new ArtPicture(Load(Path.Combine(ImagesDir, file)));
+        if (timer.ImageFile is { } file) return new ArtPicture(Load(Path.Combine(ImagesDir, file)), alignment: Anchor(timer.ImageAlignment));
         if (timer.Preset is { } preset) return PresetPicture(preset);
         return timer.IsBuiltIn ? BossPicture(timer) : new ArtPicture(Placeholder);
     }
@@ -78,6 +78,16 @@ public sealed class ArtLibrary(string imagesDir)
         return new ArtPicture(Load($"pack://application:,,,/BdoTimers;component/Assets/Bosses/{slug}.jpg"),
             BossHeads.TryGetValue(slug, out var head) ? head : null);
     }
+
+    /// <summary>The point of a picture that <paramref name="alignment"/> keeps in view, as fractions of its size.</summary>
+    public static Point Anchor(PictureAlignment alignment) => alignment switch
+    {
+        PictureAlignment.Top => new(0.5, 0),
+        PictureAlignment.Bottom => new(0.5, 1),
+        PictureAlignment.Left => new(0, 0.5),
+        PictureAlignment.Right => new(1, 0.5),
+        _ => new(0.5, 0.5),
+    };
 
     /// <summary>Pictures for a spawn group: at most two, since tiles split into two stacked halves.</summary>
     public IReadOnlyList<ArtPicture> For(IEnumerable<TimerDef> timers) => timers.Take(2).Select(For).ToList();

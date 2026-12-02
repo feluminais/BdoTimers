@@ -1,5 +1,7 @@
 using System.Windows.Media;
 using System.Windows.Threading;
+using BdoTimers.App.Art;
+using BdoTimers.App.Controls;
 using BdoTimers.App.Overlay;
 using BdoTimers.Core.Model;
 using BdoTimers.Core.Scheduling;
@@ -30,7 +32,7 @@ public sealed partial class OverlayOptionsViewModel : ObservableObject
     [ObservableProperty] private bool _isCustomColor;
     [ObservableProperty] private string? _pictureError;
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasPicture))]
+    [NotifyPropertyChangedFor(nameof(HasPicture), nameof(PicturePreview))]
     private ImageSource? _picture;
 
     public IReadOnlyList<Choice> SecondsChoices { get; } = new[] { 5, 10, 15, 30, 60 }.Select(s => new Choice($"{s} s", s)).ToList();
@@ -41,6 +43,15 @@ public sealed partial class OverlayOptionsViewModel : ObservableObject
     /// change under it.</summary>
     public IReadOnlyList<OverlayTimedRow> Timers { get; }
     public bool HasPicture => Picture is not null;
+    public ArtPicture? PicturePreview =>
+        Picture is null ? null : new ArtPicture(Picture, alignment: ArtLibrary.Anchor(Current.BackgroundImageAlignment));
+    public IReadOnlyList<Choice> PicturePositions { get; } =
+        Enum.GetValues<PictureAlignment>().Select(a => new Choice(a.ToString(), a)).ToList();
+    public Choice PicturePosition
+    {
+        get => PicturePositions.First(c => (PictureAlignment)c.Value! == Current.BackgroundImageAlignment);
+        set => Modify(o => o with { BackgroundImageAlignment = (PictureAlignment)value.Value! });
+    }
     public HotkeyService Hotkeys => _services.Overlay.Hotkeys;
     /// <summary>The combos the other hotkeys hold, which each hotkey field may not repeat.</summary>
     public HotkeyTarget AlwaysShowTarget => new(HotkeyAction.AlwaysShow);
@@ -164,6 +175,8 @@ public sealed partial class OverlayOptionsViewModel : ObservableObject
         (nameof(ShowSeconds), o => o.ShowSeconds),
         (nameof(Layout), o => o.Layout),
         (nameof(MouseProximity), o => o.MouseProximity),
+        (nameof(PicturePosition), o => o.BackgroundImageAlignment),
+        (nameof(PicturePreview), o => o.BackgroundImageAlignment),
         (nameof(Scale), o => o.Scale),
         (nameof(Outline), o => o.ShowOutline),
         (nameof(BossIcons), o => o.BossIcons),
@@ -274,7 +287,8 @@ public sealed partial class OverlayOptionsViewModel : ObservableObject
     {
         var old = _services.Settings.Current.Overlay.BackgroundImage;
         if (file == old) return;
-        Modify(o => o with { BackgroundImage = file });
+        // A new picture starts centred.
+        Modify(o => o with { BackgroundImage = file, BackgroundImageAlignment = PictureAlignment.Center });
         _services.Undo.ReleasePicture(old);
         Picture = file is null ? null : _services.Art.UserPicture(file);
     }

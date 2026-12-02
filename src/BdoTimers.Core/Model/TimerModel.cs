@@ -87,6 +87,7 @@ public sealed record TimerDef
     public int? HorseRunNumber { get; init; }
     /// <summary>Custom picture's file name inside the app's images folder; built-in bosses and presets use bundled art.</summary>
     public string? ImageFile { get; init; }
+    public PictureAlignment ImageAlignment { get; init; }
     /// <summary>Which of <see cref="Seed.Presets"/> this timer is; Farm and Fishing can't be deleted.</summary>
     public string? Preset { get; init; }
 }

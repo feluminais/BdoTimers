@@ -1,3 +1,4 @@
+using BdoTimers.Core.Model;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -39,6 +40,26 @@ public sealed record Choice(string Label, object? Value)
             .Select(d => new Choice(d.ToString(), d)).ToList();
 
     public override string ToString() => Label;
+}
+
+/// <summary>A picture position in a picture's menu; checked while it's the one in use.</summary>
+public sealed partial class PicturePosition(PictureAlignment value, Action<PictureAlignment> pick) : ObservableObject
+{
+    [ObservableProperty] private bool _isSelected;
+
+    public PictureAlignment Value { get; } = value;
+    public string Label => Value.ToString();
+
+    [RelayCommand]
+    void Pick() => pick(Value);
+
+    public static IReadOnlyList<PicturePosition> All(PictureAlignment current, Action<PictureAlignment> pick) =>
+        Enum.GetValues<PictureAlignment>().Select(a => new PicturePosition(a, pick) { IsSelected = a == current }).ToList();
+
+    public static void Mark(IEnumerable<PicturePosition> positions, PictureAlignment current)
+    {
+        foreach (var p in positions) p.IsSelected = p.Value == current;
+    }
 }
 
 /// <summary>An action that asks first: Ask shows the question, Confirm runs the action and Cancel drops it.</summary>

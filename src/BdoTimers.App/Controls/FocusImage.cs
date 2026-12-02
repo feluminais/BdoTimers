@@ -4,13 +4,15 @@ using System.Windows.Media;
 namespace BdoTimers.App.Controls;
 
 /// <summary>A picture for <see cref="ArtImage"/>; <see cref="Focus"/> is the point to keep in view, such as a boss's
-/// head, as fractions of the picture's width and height. Null crops around the centre.</summary>
+/// head, as fractions of the picture's width and height. Without one, <see cref="Alignment"/> picks the part kept when
+/// cropping: (0, 0) keeps the top-left, (1, 1) the bottom-right; null keeps the centre.</summary>
 /// <remarks>A class, not a record: the setup window links this file and builds for .NET Framework, which lacks
 /// the runtime support records need.</remarks>
-public sealed class ArtPicture(ImageSource source, Point? focus = null)
+public sealed class ArtPicture(ImageSource source, Point? focus = null, Point? alignment = null)
 {
     public ImageSource Source { get; } = source;
     public Point? Focus { get; } = focus;
+    public Point? Alignment { get; } = alignment;
 }
 
 /// <summary>
@@ -51,14 +53,15 @@ public sealed class FocusImage : FrameworkElement
     protected override void OnRender(DrawingContext dc)
     {
         if (Picture?.Source is not { Width: > 0, Height: > 0 } source || ActualWidth <= 0 || ActualHeight <= 0) return;
-        dc.DrawImage(source, Place(new Size(source.Width, source.Height), new Size(ActualWidth, ActualHeight), Picture.Focus, MaxZoom));
+        dc.DrawImage(source, Place(new Size(source.Width, source.Height), new Size(ActualWidth, ActualHeight), Picture.Focus, Picture.Alignment, MaxZoom));
     }
 
     /// <summary>Where to draw a picture of <paramref name="image"/> size so it covers <paramref name="box"/>.</summary>
-    static Rect Place(Size image, Size box, Point? focus, double maxZoom)
+    static Rect Place(Size image, Size box, Point? focus, Point? alignment, double maxZoom)
     {
-        var f = focus ?? new Point(0.5, 0.5);
-        var t = focus is null ? new Point(0.5, 0.5) : Target;
+        // Without a focus, the aligned point of the picture meets the same point of the box, so it fills without zooming.
+        var f = focus ?? alignment ?? new Point(0.5, 0.5);
+        var t = focus is null ? f : Target;
         var fill = Math.Max(box.Width / image.Width, box.Height / image.Height);
         var scale = Math.Max(Needed(t.X * box.Width, (1 - t.X) * box.Width, f.X, image.Width),
                              Needed(t.Y * box.Height, (1 - t.Y) * box.Height, f.Y, image.Height));
