@@ -19,5 +19,5 @@ public static class PopUpChoices
         saved.Enabled ? choices.FirstOrDefault(c => (int)c.Value! == saved.ShowMinutesBefore) ?? choices[0] : choices[0];
 
     public static OverlayAlert Apply(OverlayAlert alert, Choice choice) =>
-        choice.Value is int minutes and > 0 ? alert with { Enabled = true, ShowMinutesBefore = minutes } : alert with { Enabled = false };
+        choice.Value is int minutes and > 0 ? (alert with { Enabled = true }).WithLead(minutes * 60) : alert with { Enabled = false };
 }

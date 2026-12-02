@@ -51,6 +51,46 @@ public class DraftPanelTests
     });
 
     [Fact]
+    public void BossPopUpFollowsTheBossesSettingUntilItGetsItsOwn() => WpfTest.Run(() =>
+    {
+        WithServices(services =>
+        {
+            foreach (var peer in services.Timers.Current.Timers)
+                services.Timers.Modify(peer.Id, t => t with { Alerts = t.Alerts with { Tts = t.Alerts.Tts with { Enabled = false } } });
+            services.Settings.Update(s => s with { Overlay = s.Overlay with { Bosses = new OverlayAlert { Enabled = true }.WithLead(90) } });
+            var boss = services.Timers.Current.Timers.First(t => t.IsBuiltIn);
+            var editor = new TimerEditor(services, boss);
+            var rows = new AlertRowsViewModel(services, boss, editor);
+
+            Assert.True(rows.IsBoss);
+            Assert.True(rows.PopUpFollowsDefault);
+            Assert.Equal((true, "90", "s"), (rows.BossPopUp.IsOn, rows.BossPopUp.Amount, rows.BossPopUp.Unit.Label));
+            Assert.False(editor.HasChanges);
+
+            rows.BossPopUp.Amount = "2";
+            rows.BossPopUp.Unit = rows.BossPopUp.Units[1];
+            Assert.False(rows.PopUpFollowsDefault);
+            Assert.Equal(new OverlayAlert { Enabled = true, ShowMinutesBefore = 2, Own = true }, editor.Current.Alerts.Overlay);
+
+            rows.BossPopUp.Amount = "0";
+            Assert.True(rows.BossPopUp.AmountInvalid);
+            Assert.Equal(TimeSpan.FromMinutes(2), editor.Current.Alerts.Overlay.Lead);
+
+            rows.BossPopUp.Amount = "2";
+            rows.BossPopUp.IsOn = false;
+            Assert.Equal(new OverlayAlert { ShowMinutesBefore = 2, Own = true }, editor.Current.Alerts.Overlay);
+
+            rows.UseDefaultPopUpCommand.Execute(null);
+            Assert.True(rows.PopUpFollowsDefault);
+            Assert.Equal((true, "90", "s"), (rows.BossPopUp.IsOn, rows.BossPopUp.Amount, rows.BossPopUp.Unit.Label));
+            Assert.False(editor.HasChanges);
+
+            var custom = Timer();
+            Assert.False(new AlertRowsViewModel(services, custom, new TimerEditor(services, custom)).IsBoss);
+        });
+    });
+
+    [Fact]
     public void DismissWarnsKeepEditingRetainsDraftAndDiscardKeepsSavedTimer() => WpfTest.Run(() =>
     {
         WithServices(services =>

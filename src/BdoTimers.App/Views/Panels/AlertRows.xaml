@@ -78,7 +78,33 @@
                 </StackPanel>
             </StackPanel>
         </Border>
-        <Border Style="{StaticResource Row}">
+        <Border Style="{StaticResource Row}" Visibility="{Binding IsBoss, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel>
+                <DockPanel>
+                    <ToggleButton Style="{StaticResource OnOffSwitch}" DockPanel.Dock="Right" IsChecked="{Binding BossPopUp.IsOn}" Width="110"
+                                  AutomationProperties.Name="Overlay over the game" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Overlay over the game" Style="{StaticResource RowLabel}" ToolTip="Shows in borderless window mode" />
+                        <TextBlock Text="Default" Style="{StaticResource LabelText}"
+                                   Visibility="{Binding PopUpFollowsDefault, Converter={StaticResource BoolToVisibility}}" />
+                        <Button Style="{StaticResource LinkButton}" Content="Use default" HorizontalAlignment="Left"
+                                Command="{Binding UseDefaultPopUpCommand}" AutomationProperties.Name="Use default overlay"
+                                Visibility="{Binding PopUpFollowsDefault, Converter={StaticResource InverseBoolToVisibility}}" />
+                    </StackPanel>
+                </DockPanel>
+                <StackPanel DataContext="{Binding BossPopUp}">
+                    <DockPanel Margin="0,8,0,0" Visibility="{Binding IsOn, Converter={StaticResource BoolToVisibility}}">
+                        <controls:CycleSelector DockPanel.Dock="Right" ItemsSource="{Binding Units}" SelectedItem="{Binding Unit}" ValueWidth="40"
+                                                AutomationProperties.Name="Overlay unit" />
+                        <TextBox DockPanel.Dock="Right" Width="52" TextAlignment="Right" VerticalAlignment="Center" MaxLength="5"
+                                 Text="{Binding Amount, UpdateSourceTrigger=PropertyChanged, Delay=300}"
+                                 controls:Ui.HasError="{Binding AmountInvalid}" AutomationProperties.Name="Overlay show before" />
+                        <TextBlock Text="Show before spawn" Style="{StaticResource RowLabel}" />
+                    </DockPanel>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Row}" Visibility="{Binding IsBoss, Converter={StaticResource InverseBoolToVisibility}}">
             <DockPanel>
                 <controls:CycleSelector DockPanel.Dock="Right" ItemsSource="{Binding OverlayChoices}" SelectedItem="{Binding Overlay}" ValueWidth="110"
                                         AutomationProperties.Name="Overlay over the game" />

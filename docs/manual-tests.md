@@ -407,3 +407,10 @@ bindings and automation names. Release packaging and signing: [releasing.md](rel
     start a 2 minute countdown, check a to-do row, then pause alerts for 5 minutes: each shows in the app at once, with
     no window or focus change, and Delete (a timer it made) offers undo. Turn Agent access Off and Save: the next
     request says the app is not running or access is off.
+94. [ ] Settings → Bosses → Overlay before spawn is Off, with no Show before row. Turn it On, set Show before to 90 s and
+    Save: with the overlay hidden, it pops up 90 seconds before the next boss spawns and hides after the spawn. Type 0 or
+    99999 s: the field is flagged and the last good lead stays. A boss's settings show Overlay over the game On, Show before spawn, with
+    Default under it and the same 90 s. Change that boss to 2 min and Save: Use default replaces Default, and the boss
+    pops up 2 minutes before while the others keep 90 seconds. Turn that boss's switch Off and Save: it no longer pops
+    up, the others still do. Use default and Save: it follows the Bosses setting again. A boss that had its own pop-up
+    before the update keeps it. Custom timers and Guild bosses keep their Off / N min before selector.

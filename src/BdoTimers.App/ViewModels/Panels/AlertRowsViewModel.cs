@@ -30,9 +30,13 @@ public sealed partial class AlertRowsViewModel : ObservableObject
     [ObservableProperty] private Choice _overlay;
     [ObservableProperty] private LeadChipsViewModel _leads;
     [ObservableProperty] private bool _leadsFollowDefault;
+    [ObservableProperty] private bool _popUpFollowsDefault;
 
     public TimerSoundViewModel Sound { get; }
     public IReadOnlyList<Choice> OverlayChoices { get; }
+    /// <summary>A boss's pop-up is typed to the second and follows the Bosses setting until changed here.</summary>
+    public bool IsBoss { get; }
+    public PopUpLeadViewModel BossPopUp { get; }
 
     public AlertRowsViewModel(AppServices services, TimerDef timer, TimerEditor editor)
     {
@@ -51,12 +55,28 @@ public sealed partial class AlertRowsViewModel : ObservableObject
         var overlay = _guildBoss ? services.Settings.Current.Overlay.GuildBosses : a.Overlay;
         OverlayChoices = PopUpChoices.For(_guildBoss ? PopUpChoices.GuildBossMinutes : PopUpChoices.TimerMinutes, overlay);
         _overlay = PopUpChoices.Matching(OverlayChoices, overlay);
+        IsBoss = timer.IsBuiltIn && !_guildBoss;
+        _popUpFollowsDefault = IsBoss && !a.Overlay.IsOwn;
+        BossPopUp = new PopUpLeadViewModel(_popUpFollowsDefault ? DefaultBossPopUp : a.Overlay, popUp =>
+        {
+            Modify(x => x with { Overlay = popUp with { Own = true } });
+            PopUpFollowsDefault = false;
+        });
         _leadsFollowDefault = a.LeadTimesMinutes is null;
         _leads = NewLeads(a.LeadTimes(DefaultLeads));
         editor.Changed += () => { UpdateVoiceSample(); Generating = editor.IsBusy; };
     }
 
     IReadOnlyList<int> DefaultLeads => _services.Settings.Current.DefaultLeadTimesMinutes;
+    OverlayAlert DefaultBossPopUp => _services.Settings.Current.Overlay.Bosses;
+
+    [RelayCommand]
+    void UseDefaultPopUp()
+    {
+        Modify(a => a with { Overlay = new OverlayAlert() });
+        PopUpFollowsDefault = true;
+        BossPopUp.Load(DefaultBossPopUp);
+    }
 
     /// <summary>Changing a chip gives the timer its own alert times, so it stops following the default.</summary>
     LeadChipsViewModel NewLeads(IReadOnlyList<int> selected) => new(selected, leads =>

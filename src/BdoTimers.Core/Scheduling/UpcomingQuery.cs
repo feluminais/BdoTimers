@@ -79,14 +79,20 @@ public static class UpcomingQuery
         return (first ?? now + Reach) - window;
     }
 
-    /// <summary>Timers with alerts on and an overlay pop-up, with how long before an occurrence it shows. The Guild
-    /// bosses timer follows the Overlay setting; other timers have their own.</summary>
+    /// <summary>Timers with alerts on and an overlay pop-up, with how long before an occurrence it shows.</summary>
     static IEnumerable<(TimerDef Timer, TimeSpan Window)> PopUpTimers(AppData data, OverlaySettings settings) =>
         data.Timers
             .Where(t => BossRegions.IsEligible(data, t) && t.Enabled)
-            .Select(t => (Timer: t, PopUp: t.Preset == Presets.GuildBosses ? settings.GuildBosses : t.Alerts.Overlay))
+            .Select(t => (Timer: t, PopUp: PopUp(t, settings)))
             .Where(p => p.PopUp.Enabled)
-            .Select(p => (p.Timer, TimeSpan.FromMinutes(p.PopUp.ShowMinutesBefore)));
+            .Select(p => (p.Timer, p.PopUp.Lead));
+
+    /// <summary>The pop-up setting <paramref name="timer"/> goes by: the Guild bosses timer and a boss without its own
+    /// follow the Overlay settings; other timers have their own.</summary>
+    public static OverlayAlert PopUp(TimerDef timer, OverlaySettings settings) =>
+        timer.Preset == Presets.GuildBosses ? settings.GuildBosses
+        : timer.IsBuiltIn && !timer.Alerts.Overlay.IsOwn ? settings.Bosses
+        : timer.Alerts.Overlay;
 
     static bool NewWindow(AppData data, TimerDef timer, DateTimeOffset at, TimeSpan window) =>
         !AlertPlanner.SuppressedAfterRegionSwitch(timer, at - window, data.BossAlertsAfterUtc);

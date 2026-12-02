@@ -133,6 +133,13 @@ public class UiShots
             WpfTest.Drain();
             UiCapture.Save(window, $"settings-{name}.png");
         }
+        // The lead shows only while the pop-up is on; off again leaves nothing to save.
+        var popUp = ((SettingsPanelViewModel)settings.DataContext).BossPopUp;
+        ((RadioButton)settings.FindName("BossesNav")).IsChecked = true;
+        popUp.IsOn = true;
+        WpfTest.Drain();
+        UiCapture.Save(window, "settings-bosses-overlay.png");
+        popUp.IsOn = false;
         main.ClosePanel();
         WpfTest.Drain();
     }
@@ -144,6 +151,12 @@ public class UiShots
         main.OpenPanel(new BossPanelViewModel(services, main, boss));
         WpfTest.Drain();
         UiCapture.Save(window, "boss-panel.png");
+        main.ClosePanel();
+        WpfTest.Drain();
+        var own = boss with { Alerts = boss.Alerts with { Overlay = new OverlayAlert { Enabled = true }.WithLead(90) } };
+        main.OpenPanel(new BossPanelViewModel(services, main, own));
+        WpfTest.Drain();
+        UiCapture.Save(window, "boss-panel-overlay.png");
         main.ClosePanel();
         WpfTest.Drain();
         main.OpenPanel(new FollowingPanelViewModel(services, main));

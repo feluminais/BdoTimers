@@ -57,7 +57,9 @@ internal static class SavedDataValidation
         Require(double.IsFinite(overlay.Scale) && overlay.Scale is >= 0.6 and <= 2);
         Require(double.IsFinite(overlay.BackgroundOpacity) && overlay.BackgroundOpacity is >= 0 and <= 1);
         Require(double.IsFinite(overlay.TextOpacity) && overlay.TextOpacity is >= 0.2 and <= 1);
-        Require(overlay.BackgroundColor is not null && overlay.GuildBosses is not null);
+        Require(overlay.BackgroundColor is not null && overlay.GuildBosses is not null && overlay.Bosses is not null);
+        PopUp(overlay.GuildBosses);
+        PopUp(overlay.Bosses);
         Require(overlay.ShowSeconds > 0);
         Require(overlay.Timers is not null && overlay.Timers.All(t => t is { Minutes: > 0 and <= 10080 }));
         Require(new[] { overlay.NextLead, overlay.FarmLead, overlay.HorseLead, overlay.CustomLead }
@@ -114,7 +116,11 @@ internal static class SavedDataValidation
         Require(alerts.Sound is not null && alerts.Toast is not null && alerts.Tts is not null && alerts.Overlay is not null);
         Require(alerts.LeadTimesMinutes is null || alerts.LeadTimesMinutes.All(m => m is >= 0 and <= 1440));
         Require(alerts.Tts.Template is not null && alerts.Tts.NowTemplate is not null);
+        PopUp(alerts.Overlay);
     }
+
+    static void PopUp(OverlayAlert popUp) =>
+        Require(popUp.ShowSecondsBefore is null or (> 0 and <= OverlayAlert.MaxLeadSeconds));
 
     static void ScheduledTimer(TimerDef timer)
     {

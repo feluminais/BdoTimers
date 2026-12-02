@@ -62,6 +62,9 @@ public sealed record OverlaySettings
     /// <summary>When the Guild bosses timer pops up on the overlay, in place of its own overlay alert; off until turned
     /// on.</summary>
     public OverlayAlert GuildBosses { get; init; } = new();
+    /// <summary>When a boss pops up on the overlay before it spawns, for every boss without its own setting; off until
+    /// turned on.</summary>
+    public OverlayAlert Bosses { get; init; } = new();
     /// <summary>Timers that get a row while the overlay shows, inside a window before their next occurrence or always.
     /// Unlike a pop-up, a row never brings the overlay up; a timer that isn't listed gets none.</summary>
     public IReadOnlyList<OverlayTimerWindow> Timers { get; init; } = [];

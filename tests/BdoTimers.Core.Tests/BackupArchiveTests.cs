@@ -91,6 +91,18 @@ public class BackupArchiveTests
     }
 
     [Theory]
+    [InlineData(0)]
+    [InlineData(OverlayAlert.MaxLeadSeconds + 1)]
+    public void A_pop_up_lead_outside_its_range_fails_export(int seconds)
+    {
+        using var temp = new TempDir();
+        var overlay = Snapshot.Settings.Overlay with { Bosses = new OverlayAlert { ShowSecondsBefore = seconds } };
+        var snapshot = Snapshot with { Settings = Snapshot.Settings with { Overlay = overlay } };
+
+        Assert.Throws<InvalidDataException>(() => BackupArchive.Export(temp.File("Data"), temp.File("backup.zip"), snapshot, Clock, "1"));
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void Missing_referenced_pictures_fail_export_without_replacing_an_existing_backup(bool overlay)

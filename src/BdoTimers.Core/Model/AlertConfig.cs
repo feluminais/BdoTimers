@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace BdoTimers.Core.Model;
 
 public sealed record SoundAlert
@@ -21,8 +23,27 @@ public sealed record TtsAlert
 
 public sealed record OverlayAlert
 {
+    /// <summary>The longest lead a pop-up accepts: a day.</summary>
+    public const int MaxLeadSeconds = 86400;
+
     public bool Enabled { get; init; }
     public int ShowMinutesBefore { get; init; } = 5;
+    /// <summary>A lead that isn't whole minutes, in seconds; it replaces <see cref="ShowMinutesBefore"/>.</summary>
+    public int? ShowSecondsBefore { get; init; }
+    /// <summary>Set once a boss has its own pop-up setting, on or off. Until then, and unless its pop-up is on, the boss
+    /// follows <see cref="OverlaySettings.Bosses"/>. Other timers always use their own.</summary>
+    public bool Own { get; init; }
+
+    /// <summary>How long before the occurrence the pop-up shows.</summary>
+    [JsonIgnore]
+    public TimeSpan Lead => ShowSecondsBefore is { } seconds ? TimeSpan.FromSeconds(seconds) : TimeSpan.FromMinutes(ShowMinutesBefore);
+
+    [JsonIgnore]
+    public bool IsOwn => Own || Enabled;
+
+    public OverlayAlert WithLead(int seconds) => seconds % 60 == 0
+        ? this with { ShowMinutesBefore = seconds / 60, ShowSecondsBefore = null }
+        : this with { ShowSecondsBefore = seconds };
 }
 
 public sealed record AlertConfig

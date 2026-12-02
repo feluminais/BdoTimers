@@ -81,6 +81,8 @@ public sealed partial class SettingsPanelViewModel : ObservableObject, IDraftPan
     public IReadOnlyList<Choice> Voices { get; } = KokoroEngine.Voices.Select(v => new Choice(v.Label, v.Id)).ToList();
     public ObservableCollection<UserSoundRow> UserSounds { get; } = [];
     public LeadChipsViewModel DefaultLeads { get; }
+    /// <summary>The overlay pop-up of every boss without its own.</summary>
+    public PopUpLeadViewModel BossPopUp { get; }
     public TodoScheduleEditorViewModel DailyTodoReset { get; }
     public TodoScheduleEditorViewModel WeeklyTodoReset { get; }
     public Confirmation AlertReset { get; }
@@ -119,6 +121,8 @@ public sealed partial class SettingsPanelViewModel : ObservableObject, IDraftPan
         services.Tts.Warm(s.TtsVoice);
         DefaultLeads = new LeadChipsViewModel(s.DefaultLeadTimesMinutes,
             leads => UpdateSettings(x => x with { DefaultLeadTimesMinutes = leads }));
+        BossPopUp = new PopUpLeadViewModel(s.Overlay.Bosses,
+            popUp => UpdateSettings(x => x with { Overlay = x.Overlay with { Bosses = popUp } }));
         DailyTodoReset = new TodoScheduleEditorViewModel(TodoCadence.Daily, s.DailyTodoReset,
             schedule => UpdateSettings(x => x with { DailyTodoReset = schedule }));
         WeeklyTodoReset = new TodoScheduleEditorViewModel(TodoCadence.Weekly, s.WeeklyTodoReset,

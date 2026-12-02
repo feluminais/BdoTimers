@@ -258,6 +258,23 @@
                     <ToggleButton Style="{StaticResource OnOffSwitch}" IsChecked="{Binding GarmothTracker}"
                                             Width="110" AutomationProperties.Name="Garmoth tracker" />
                 </HeaderedContentControl>
+                <Border Style="{StaticResource SearchRow}" Tag="Overlay before spawn boss pop-up show before seconds minutes">
+                    <StackPanel DataContext="{Binding BossPopUp}">
+                        <DockPanel>
+                            <ToggleButton Style="{StaticResource OnOffSwitch}" DockPanel.Dock="Right" IsChecked="{Binding IsOn}" Width="110"
+                                          AutomationProperties.Name="Overlay before spawn" />
+                            <TextBlock Text="Overlay before spawn" Style="{StaticResource RowLabel}" ToolTip="A boss with its own setting keeps it" />
+                        </DockPanel>
+                        <DockPanel Margin="0,8,0,0" Visibility="{Binding IsOn, Converter={StaticResource BoolToVisibility}}">
+                            <controls:CycleSelector DockPanel.Dock="Right" ItemsSource="{Binding Units}" SelectedItem="{Binding Unit}" ValueWidth="40"
+                                                    AutomationProperties.Name="Overlay before spawn unit" />
+                            <TextBox DockPanel.Dock="Right" Width="52" TextAlignment="Right" VerticalAlignment="Center" MaxLength="5"
+                                     Text="{Binding Amount, UpdateSourceTrigger=PropertyChanged, Delay=300}"
+                                     controls:Ui.HasError="{Binding AmountInvalid}" AutomationProperties.Name="Overlay before spawn show before" />
+                            <TextBlock Text="Show before" Style="{StaticResource RowLabel}" />
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
                 <Border Style="{StaticResource SearchRow}" Tag="· Reset Cancel Reset alert settings reset boss alert settings">
                     <StackPanel>
                         <Button Style="{StaticResource LinkButton}" Content="{Binding ResetAlertLabel}" HorizontalAlignment="Left"
