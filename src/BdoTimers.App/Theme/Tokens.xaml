@@ -44,19 +44,19 @@
     </LinearGradientBrush>
     <SolidColorBrush x:Key="OnBronzeBrush" Color="#17120A" />
 
-    <!-- Section tints: Timers (indigo) and To-do (forest). -->
+    <!-- Section tints: Timers (indigo) and To-do (forest, a warm olive moss beside the bronze). -->
     <SolidColorBrush x:Key="IndigoCardBrush" Color="#04060E" />
     <SolidColorBrush x:Key="IndigoRaisedBrush" Color="#0E1428" />
     <SolidColorBrush x:Key="IndigoLineBrush" Color="#2B8CA0E6" />
     <SolidColorBrush x:Key="IndigoLineStrongBrush" Color="#4D8CA0E6" />
     <SolidColorBrush x:Key="IndigoLineHoverBrush" Color="#7A8CA0E6" />
     <SolidColorBrush x:Key="IndigoHoverFillBrush" Color="#178CA0E6" />
-    <SolidColorBrush x:Key="ForestCardBrush" Color="#030D07" />
-    <SolidColorBrush x:Key="ForestRaisedBrush" Color="#0C1D12" />
-    <SolidColorBrush x:Key="ForestLineBrush" Color="#2B78C896" />
-    <SolidColorBrush x:Key="ForestLineStrongBrush" Color="#4D78C896" />
-    <SolidColorBrush x:Key="ForestLineHoverBrush" Color="#7A78C896" />
-    <SolidColorBrush x:Key="ForestHoverFillBrush" Color="#1778C896" />
+    <SolidColorBrush x:Key="ForestCardBrush" Color="#080903" />
+    <SolidColorBrush x:Key="ForestRaisedBrush" Color="#16180B" />
+    <SolidColorBrush x:Key="ForestLineBrush" Color="#2BA4AC6C" />
+    <SolidColorBrush x:Key="ForestLineStrongBrush" Color="#4DA4AC6C" />
+    <SolidColorBrush x:Key="ForestLineHoverBrush" Color="#7AA4AC6C" />
+    <SolidColorBrush x:Key="ForestHoverFillBrush" Color="#17A4AC6C" />
 
     <ScaleTransform x:Key="UiScaleTransform" ScaleX="1" ScaleY="1" />
 
