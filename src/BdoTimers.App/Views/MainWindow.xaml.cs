@@ -56,6 +56,7 @@ public partial class MainWindow : Window
         AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler((_, e) => CompleteEditsBeforeCommand(e)));
         TrackBellMenuClose();
         SetResourceReference(UiScaleProperty, "UiScaleTransform");
+        WindowIcon.Attach(this);
         SourceInitialized += (_, _) =>
         {
             _source = HwndSource.FromHwnd(new WindowInteropHelper(this).Handle);

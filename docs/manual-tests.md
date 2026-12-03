@@ -414,3 +414,6 @@ bindings and automation names. Release packaging and signing: [releasing.md](rel
     pops up 2 minutes before while the others keep 90 seconds. Turn that boss's switch Off and Save: it no longer pops
     up, the others still do. Use default and Save: it follows the Bosses setting again. A boss that had its own pop-up
     before the update keeps it. Custom timers and Guild bosses keep their Off / N min before selector.
+95. [ ] Display scale 150 % (and 125 %, 175 %): open the window; its taskbar button, Alt+Tab and Task View show
+    the outlined diamond with the hourglass, sharp, not the filled 16 px diamond enlarged. Drag the window to a monitor
+    with another scale: the icon stays sharp.
