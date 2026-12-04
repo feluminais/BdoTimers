@@ -490,6 +490,56 @@ public class DraftPanelTests
             finally { overlay.Close(); }
         }));
 
+    [Fact]
+    public void A_boss_pictures_point_is_kept_on_save_and_reset_goes_back_to_its_own_framing() => WpfTest.Run(() =>
+    {
+        WithServices(services =>
+        {
+            // Saving waits for voice lines, which would wait on this thread.
+            foreach (var peer in services.Timers.Current.Timers)
+                services.Timers.Modify(peer.Id, t => t with { Alerts = t.Alerts with { Tts = t.Alerts.Tts with { Enabled = false } } });
+            var boss = services.Timers.Current.Timers.First(t => t.IsBuiltIn && t.Name == "Garmoth");
+            using var main = new MainViewModel(services);
+            var panel = new BossPanelViewModel(services, main, boss);
+            main.OpenPanel(panel);
+            var placement = panel.Placement;
+            Assert.True(placement.CanOpen);
+            Assert.False(placement.IsMoved);
+            var head = placement.Point;
+            placement.OpenCommand.Execute(null);
+            placement.Point = new Point(0.2, 0.3);
+            placement.Point = new Point(1.4, -0.2);
+            Assert.Equal(new Point(1, 0), placement.Point);
+            Assert.True(placement.IsMoved);
+            Assert.Equal(new Point(1, 0), panel.Images[0].Focus);
+            Assert.True(panel.Images[0].MayZoom);
+            main.FinishPanel().GetAwaiter().GetResult();
+            var saved = services.Timers.Current.Timers.Single(t => t.Id == boss.Id);
+            Assert.Equal(new PicturePoint(1, 0), saved.ImageFocus);
+
+            panel = new BossPanelViewModel(services, main, saved);
+            main.OpenPanel(panel);
+            panel.Placement.ResetCommand.Execute(null);
+            Assert.False(panel.Placement.IsMoved);
+            Assert.Equal(head, panel.Placement.Point);
+            main.FinishPanel().GetAwaiter().GetResult();
+            Assert.Null(services.Timers.Current.Timers.Single(t => t.Id == boss.Id).ImageFocus);
+        });
+    });
+
+    [Fact]
+    public void A_timer_without_a_picture_has_nothing_to_position() => WpfTest.Run(() =>
+    {
+        WithServices(services =>
+        {
+            var timer = Timer();
+            services.Timers.Update(d => d with { Timers = [.. d.Timers, timer] });
+            using var main = new MainViewModel(services);
+            var panel = new CustomPanelViewModel(services, main, timer);
+            Assert.False(panel.Placement.CanOpen);
+        });
+    });
+
     static TimerDef Timer() => new() { Name = "Old title", Kind = TimerKind.Countdown, Countdown = new(), Alerts = new() { Tts = new() { Enabled = false } } };
     static void WithServices(Action<AppServices> test)
     {

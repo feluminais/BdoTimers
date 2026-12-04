@@ -17,15 +17,7 @@
                 <Button.ContextMenu>
                     <ContextMenu>
                         <MenuItem Header="Choose picture…" Command="{Binding ChoosePictureCommand}" />
-                        <MenuItem Header="Position" ItemsSource="{Binding PicturePositions}" IsEnabled="{Binding HasPicture}">
-                            <MenuItem.ItemContainerStyle>
-                                <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
-                                    <Setter Property="Header" Value="{Binding Label}" />
-                                    <Setter Property="Command" Value="{Binding PickCommand}" />
-                                    <Setter Property="IsChecked" Value="{Binding IsSelected, Mode=OneWay}" />
-                                </Style>
-                            </MenuItem.ItemContainerStyle>
-                        </MenuItem>
+                        <MenuItem Header="Adjust position" Command="{Binding Placement.OpenCommand}" IsEnabled="{Binding Placement.CanOpen}" />
                         <MenuItem Header="Remove picture" Command="{Binding RemovePictureCommand}" IsEnabled="{Binding HasPicture}" />
                     </ContextMenu>
                 </Button.ContextMenu>
@@ -62,6 +54,8 @@
             <StackPanel Margin="22,2,22,8">
                 <TextBlock Text="{Binding PictureError}" Style="{StaticResource ErrorText}" Margin="0,0,0,6"
                            Visibility="{Binding PictureError, Converter={StaticResource NullToCollapsed}}" />
+                <panels:PicturePlacementEditor DataContext="{Binding Placement}"
+                                               Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}}" />
                 <Border Style="{StaticResource Row}" Visibility="{Binding IsAdded, Converter={StaticResource BoolToVisibility}}">
                     <DockPanel>
                         <TextBlock Text="Name" Style="{StaticResource RowLabel}" Width="120" />

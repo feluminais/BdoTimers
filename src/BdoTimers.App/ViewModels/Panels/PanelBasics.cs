@@ -1,3 +1,5 @@
+using System.Windows;
+using BdoTimers.App.Controls;
 using BdoTimers.Core.Model;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -42,23 +44,38 @@ public sealed record Choice(string Label, object? Value)
     public override string ToString() => Label;
 }
 
-/// <summary>A picture position in a picture's menu; checked while it's the one in use.</summary>
-public sealed partial class PicturePosition(PictureAlignment value, Action<PictureAlignment> pick) : ObservableObject
+/// <summary>A panel's picture editor: a point of the whole picture that the picture's crops keep in view.</summary>
+/// <param name="place">Sets the point, or with null goes back to the picture's own framing.</param>
+public sealed partial class PicturePlacement(Action<PicturePoint?> place) : ObservableObject
 {
-    [ObservableProperty] private bool _isSelected;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Point))] private ArtPicture? _picture;
+    [ObservableProperty] private bool _canOpen;
+    [ObservableProperty] private bool _isMoved;
+    [ObservableProperty] private bool _isOpen;
 
-    public PictureAlignment Value { get; } = value;
-    public string Label => Value.ToString();
+    /// <summary>The point in use: the chosen one, else bundled art's focus, else the centre.</summary>
+    public Point Point
+    {
+        get => Picture?.Focus ?? new Point(0.5, 0.5);
+        set => place(new PicturePoint(value.X, value.Y).Clamped());
+    }
 
     [RelayCommand]
-    void Pick() => pick(Value);
+    void Open() => IsOpen = true;
 
-    public static IReadOnlyList<PicturePosition> All(PictureAlignment current, Action<PictureAlignment> pick) =>
-        Enum.GetValues<PictureAlignment>().Select(a => new PicturePosition(a, pick) { IsSelected = a == current }).ToList();
+    [RelayCommand]
+    void Close() => IsOpen = false;
 
-    public static void Mark(IEnumerable<PicturePosition> positions, PictureAlignment current)
+    [RelayCommand]
+    void Reset() => place(null);
+
+    /// <summary>Follows the panel's picture; a placeholder has nothing to position, so the editor closes.</summary>
+    public void Show(ArtPicture picture, bool canOpen, bool isMoved)
     {
-        foreach (var p in positions) p.IsSelected = p.Value == current;
+        Picture = picture;
+        CanOpen = canOpen;
+        IsMoved = isMoved;
+        if (!canOpen) IsOpen = false;
     }
 }
 

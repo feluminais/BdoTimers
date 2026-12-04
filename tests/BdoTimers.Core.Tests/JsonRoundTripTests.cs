@@ -59,7 +59,7 @@ public class JsonRoundTripTests
                 StartHotkey = new Hotkey(HotkeyModifiers.Ctrl, 0x48),
                 HorseRunNumber = 3,
                 ImageFile = "horse.png",
-                ImageAlignment = PictureAlignment.Top,
+                ImageFocus = new PicturePoint(0.25, 0.75),
                 Preset = Presets.HorseRegistrationRun,
             },
         ],

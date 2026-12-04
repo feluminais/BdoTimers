@@ -59,7 +59,8 @@ public sealed partial class BossPanelViewModel : ObservableObject, IDraftPanel
         _name = boss.Name;
         _images = [services.Art.For(boss)];
         _hasPicture = boss.ImageFile is not null;
-        PicturePositions = PicturePosition.All(boss.ImageAlignment, SetPicturePosition);
+        Placement = new PicturePlacement(SetPictureFocus);
+        ShowPlacement();
         IsAdded = boss.AddedByUser;
         // A boss the player added is mostly its spawn times.
         _showTimes = IsAdded;
@@ -87,8 +88,10 @@ public sealed partial class BossPanelViewModel : ObservableObject, IDraftPanel
         var name = value.Trim();
         NameInvalid = name.Length == 0 || !BdoTimers.Core.Seed.BossEdits.IsNameFree(_services.Timers.Current,
             BdoTimers.Core.Seed.BossRegions.RegionOf(Boss), name, _id);
-        if (!NameInvalid) _editor.Modify(t => t with { Name = name });
-        if (!NameInvalid) Images = [_services.Art.For(Boss)];
+        if (NameInvalid) return;
+        _editor.Modify(t => t with { Name = name });
+        Images = [_services.Art.For(Boss)];
+        ShowPlacement();
     }
 
     partial void OnStartDateTextChanged(string value) => ApplyDateRange();
@@ -108,7 +111,9 @@ public sealed partial class BossPanelViewModel : ObservableObject, IDraftPanel
     [RelayCommand]
     void ToggleTimes() => ShowTimes = !ShowTimes;
 
-    public IReadOnlyList<PicturePosition> PicturePositions { get; }
+    public PicturePlacement Placement { get; }
+    /// <summary>A drag sets the point many times; the draft keeps only the last.</summary>
+    const string PictureFocusKey = "picture-focus";
 
     [RelayCommand]
     void ChoosePicture()
@@ -127,19 +132,21 @@ public sealed partial class BossPanelViewModel : ObservableObject, IDraftPanel
 
     void ReplacePicture(string? file)
     {
-        // A new picture starts centred.
-        _editor.Modify(t => t with { ImageFile = file, ImageAlignment = PictureAlignment.Center });
+        // A new picture starts with its own framing.
+        _editor.Modify(t => t with { ImageFile = file, ImageFocus = null });
         Images = [_services.Art.For(Boss)];
         HasPicture = file is not null;
-        PicturePosition.Mark(PicturePositions, PictureAlignment.Center);
+        ShowPlacement();
     }
 
-    void SetPicturePosition(PictureAlignment alignment)
+    void SetPictureFocus(PicturePoint? point)
     {
-        _editor.Modify(t => t with { ImageAlignment = alignment });
+        _editor.Modify(t => t with { ImageFocus = point }, PictureFocusKey);
         Images = [_services.Art.For(Boss)];
-        PicturePosition.Mark(PicturePositions, alignment);
+        ShowPlacement();
     }
+
+    void ShowPlacement() => Placement.Show(Images[0], !_services.Art.IsPlaceholder(Images[0]), Boss.ImageFocus is not null);
 
     void RemoveBoss()
     {

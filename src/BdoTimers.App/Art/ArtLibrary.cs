@@ -54,13 +54,19 @@ public sealed class ArtLibrary(string imagesDir)
     ImageSource Placeholder => (ImageSource)Application.Current.FindResource("PlaceholderArt");
 
     /// <summary>A boss's picture framed on its head; the user's picture for a timer, else a preset's bundled one, else
-    /// the placeholder.</summary>
+    /// the placeholder. A point set in the picture's editor replaces the bundled focus.</summary>
     public ArtPicture For(TimerDef timer)
     {
-        if (timer.ImageFile is { } file) return new ArtPicture(Load(Path.Combine(ImagesDir, file)), alignment: Anchor(timer.ImageAlignment));
-        if (timer.Preset is { } preset) return PresetPicture(preset);
-        return timer.IsBuiltIn ? BossPicture(timer) : new ArtPicture(Placeholder);
+        var picture = timer.ImageFile is { } file ? new ArtPicture(Load(Path.Combine(ImagesDir, file)))
+            : timer.Preset is { } preset ? PresetPicture(preset)
+            : timer.IsBuiltIn ? BossPicture(timer) : new ArtPicture(Placeholder);
+        if (timer.ImageFocus is not { } point || IsPlaceholder(picture)) return picture;
+        // Bundled art is large enough to zoom in on its focus; a chosen picture only ever fills its box.
+        return new ArtPicture(picture.Source, new Point(point.X, point.Y), mayZoom: timer.ImageFile is null);
     }
+
+    /// <summary>True for the placeholder that stands in for a missing or unreadable picture.</summary>
+    public bool IsPlaceholder(ArtPicture picture) => ReferenceEquals(picture.Source, Placeholder);
 
     ArtPicture PresetPicture(string preset)
     {

@@ -49,9 +49,12 @@ bindings and automation names. Release packaging and signing: [releasing.md](rel
 12. [ ] Start a countdown, quit, wait past its end, relaunch → one "ended while closed" toast.
 13. [ ] Timer panel → click the picture (badge "Change picture") → Choose picture…: the card shows it, fading into black.
     Choose a file that isn't a picture, here and in Settings → Overlay → Picture: "Couldn't add …" shows and the picture stays.
-    Picture → Position → Top, then Bottom: the panel and its card show that end of a tall picture, with a gold check on the
-    choice; Position is greyed out without a picture of your own, and a new picture starts at Center. Repeat in a boss
-    panel, and in Settings → Overlay → Picture position: the preview and the overlay's background follow.
+    Picture → Adjust position: the whole picture shows with a ring on the kept point. Drag the ring, click elsewhere on the
+    picture, and Tab to it and use the arrow keys (Shift for bigger steps): the panel's picture and the round crop beside
+    it follow, and after Save so do the timer's card and Today. Reset goes back to the picture's own framing, Done closes
+    the editor, and a new picture starts with its own. Adjust position is greyed out without a picture. Repeat in a boss
+    panel: bundled art can be moved too and Reset puts it back on the boss's head. In Settings → Overlay → Picture
+    position, Top and Bottom move the preview and the overlay's background.
 14. [ ] Boss panel → Sound: stepping plays nothing; ▶ plays the choice. + → pick a WAV or MP3: it's selected and listed in
     Settings → Your sounds. A file that isn't audio shows "Couldn't play …".
 15. [ ] Settings → Your sounds → ✕: the sound is gone; timers that used it show Default.

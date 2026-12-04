@@ -88,7 +88,7 @@ public sealed partial class TimerTileViewModel : ObservableObject
 
     public void SetTimer(TimerDef timer, DateTimeOffset now)
     {
-        var pictureChanged = timer.ImageFile != _timer.ImageFile || timer.ImageAlignment != _timer.ImageAlignment || Images.Count == 0;
+        var pictureChanged = timer.ImageFile != _timer.ImageFile || timer.ImageFocus != _timer.ImageFocus || Images.Count == 0;
         _timer = timer;
         _nextOccurrence = null;
         Name = timer.Name;

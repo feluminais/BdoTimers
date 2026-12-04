@@ -116,7 +116,8 @@ public sealed partial class CustomPanelViewModel : ObservableObject, IDraftPanel
         _name = timer.Name;
         _images = [services.Art.For(timer)];
         _hasPicture = timer.ImageFile is not null;
-        PicturePositions = PicturePosition.All(timer.ImageAlignment, SetPicturePosition);
+        Placement = new PicturePlacement(SetPictureFocus);
+        ShowPlacement();
         _alertsOn = timer.Enabled;
         IsCountdown = timer.Kind == TimerKind.Countdown;
         IsWeekly = timer.Kind == TimerKind.Scheduled;
@@ -380,7 +381,9 @@ public sealed partial class CustomPanelViewModel : ObservableObject, IDraftPanel
     partial void OnActiveChanged(bool value) =>
         Modify(t => t.Scheduled is { } spec ? t with { Scheduled = spec with { Off = !value } } : t);
 
-    public IReadOnlyList<PicturePosition> PicturePositions { get; }
+    public PicturePlacement Placement { get; }
+    /// <summary>A drag sets the point many times; the draft keeps only the last.</summary>
+    const string PictureFocusKey = "picture-focus";
 
     [RelayCommand]
     void ChoosePicture()
@@ -399,19 +402,21 @@ public sealed partial class CustomPanelViewModel : ObservableObject, IDraftPanel
 
     void ReplacePicture(string? file)
     {
-        // A new picture starts centred.
-        Modify(t => t with { ImageFile = file, ImageAlignment = PictureAlignment.Center });
+        // A new picture starts with its own framing.
+        Modify(t => t with { ImageFile = file, ImageFocus = null });
         Images = [_services.Art.For(Timer)];
         HasPicture = file is not null;
-        PicturePosition.Mark(PicturePositions, PictureAlignment.Center);
+        ShowPlacement();
     }
 
-    void SetPicturePosition(PictureAlignment alignment)
+    void SetPictureFocus(PicturePoint? point)
     {
-        Modify(t => t with { ImageAlignment = alignment });
+        Modify(t => t with { ImageFocus = point }, PictureFocusKey);
         Images = [_services.Art.For(Timer)];
-        PicturePosition.Mark(PicturePositions, alignment);
+        ShowPlacement();
     }
+
+    void ShowPlacement() => Placement.Show(Images[0], !_services.Art.IsPlaceholder(Images[0]), Timer.ImageFocus is not null);
 
     void DeleteTimer()
     {
@@ -422,7 +427,7 @@ public sealed partial class CustomPanelViewModel : ObservableObject, IDraftPanel
         _host.ClosePanel();
     }
 
-    void Modify(Func<TimerDef, TimerDef> change) => _editor.Modify(change);
+    void Modify(Func<TimerDef, TimerDef> change, string? key = null) => _editor.Modify(change, key);
 }
 
 public sealed record FarmGrowthOption(string Label, TimeSpan? Duration);

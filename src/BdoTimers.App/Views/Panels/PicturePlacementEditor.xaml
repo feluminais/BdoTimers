@@ -1,0 +1,24 @@
+<UserControl x:Class="BdoTimers.App.Views.Panels.PicturePlacementEditor"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:BdoTimers.App.Controls">
+    <!-- The whole picture with its kept point beside a round crop like Today's; the panel's own picture above shows the wide crop -->
+    <Grid Margin="0,4,0,12">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <controls:PicturePointEditor Height="150" HorizontalAlignment="Left" Picture="{Binding Picture}" Point="{Binding Point}" />
+        <DockPanel Grid.Column="1" Margin="16,0,0,0">
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Style="{StaticResource LinkButton}" Content="Reset" Command="{Binding ResetCommand}" IsEnabled="{Binding IsMoved}" />
+                <TextBlock Text="·" Foreground="{DynamicResource PastBrush}" Margin="8,0" VerticalAlignment="Center" />
+                <Button Style="{StaticResource LinkButton}" Content="Done" Command="{Binding CloseCommand}" />
+            </StackPanel>
+            <controls:ClippingBorder Width="56" Height="56" CornerRadius="28" VerticalAlignment="Top" HorizontalAlignment="Right"
+                                     IsHitTestVisible="False">
+                <controls:FocusImage Picture="{Binding Picture}" />
+            </controls:ClippingBorder>
+        </DockPanel>
+    </Grid>
+</UserControl>
