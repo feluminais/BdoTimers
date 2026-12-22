@@ -51,10 +51,10 @@ The following is for PC NA/EU. War of the Roses recurring times were checked aga
 | Maintenance | Same UTC window as NA; 10:00–14:00 CEST for 08:00–12:00 UTC | Same UTC window as EU; 01:00–05:00 PDT for 08:00–12:00 UTC | [September 3, 2026 notice](https://www.naeu.playblackdesert.com/en-us/News/Detail?groupContentNo=10531&countryType=en-us). This is a dated Thursday example, not a guaranteed weekly window; use each new notice. No maintenance timer is seeded. |
 | Daily and weekly resets | Daily 00:00 UTC; weekly Thursday 00:00 UTC | The same UTC instants | Daylight-saving notice and World Bosses guide above; default to-do resets stay fixed in UTC when region changes. |
 
-Node and conquest hours are the schedule references supplied for this update. The Node War time-change notice was
-read directly; the two linked PvP guide pages did not return readable content on 2026-10-04. Recheck their current
-rules before changing defaults or documenting a new season. Node-war modes can have different durations; the table
-records the one-hour occupation window, not a promise that every mode ends after one hour.
+The time-change notice was read on 2026-10-04. The two linked guide pages could not be read that day, so the conquest
+hours are unconfirmed. Recheck the current rules before changing defaults or documenting a new season. Node-war modes
+can have different durations; the table records the one-hour occupation window, not a promise that every mode ends
+after one hour.
 
 ### War of the Roses registration and battle weeks
 
@@ -65,14 +65,14 @@ Monday-first schedule week as its battle.
 
 The default combines **Applications close** (Third Legion deadline) and **Battle** (start) in one timer. It omits
 overnight application openings; players can add labelled times. Its reference week contains **2026-09-20**, which
-projects occurrences on **2026-10-04** and **2026-10-18**, skipping **2026-10-11**. This reference date was retained
-from the schedule research supplied for this update. The cited [August 9 report](https://www.naeu.playblackdesert.com/en-US/News/Detail?groupContentNo=10438&countryType=en-US)
-did not return readable content on 2026-10-04; these projected dates are not a newly verified announcement of an
-active battle season. Verify a recent dated battle notice/report for both regions when updating the anchor.
+projects occurrences on **2026-10-04** and **2026-10-18**, skipping **2026-10-11**. This reference date is
+unconfirmed. The [August 9 report](https://www.naeu.playblackdesert.com/en-US/News/Detail?groupContentNo=10438&countryType=en-US)
+could not be read on 2026-10-04, so no notice confirms the projected dates. Check a recent dated battle notice or
+report for both regions when updating the anchor.
 
 Pearl Abyss can suspend or move battles: the [March 2024 schedule notice](https://www.naeu.playblackdesert.com/en-US/News/Detail?groupContentNo=6774)
-cancelled the planned March 31 battle pending improvements. The supplied [later suspension reference](https://www.naeu.playblackdesert.com/en-us/News/Detail?groupContentNo=8894&countryType=en-us)
-was also unreadable on this check, so it is not used to assert whether battles are active today. During a suspension,
+cancelled the planned March 31 battle pending improvements. A [later suspension notice](https://www.naeu.playblackdesert.com/en-us/News/Detail?groupContentNo=8894&countryType=en-us)
+could not be read on 2026-10-04 either, so whether battles are active is unconfirmed. During a suspension,
 turn this timer's alerts off; for a changed cadence, edit Repeat every and From week of. Reset restores the bundled
 schedule for the selected region, keeping name, picture and alerts. A region switch moves a default schedule and
 preserves an edited schedule.
