@@ -130,6 +130,7 @@ public class McpProtocolTests
     [InlineData("""{"jsonrpc":"2.0","id":1}""", -32600)]
     [InlineData("""[1,2]""", -32600)]
     [InlineData("""{not json""", -32700)]
+    [InlineData("""{"jsonrpc":"2.0","id":1,"id":2,"method":"ping"}""", -32700)]
     public async Task Bad_messages_get_a_json_rpc_error(string message, int code)
     {
         var reply = await Send(message);

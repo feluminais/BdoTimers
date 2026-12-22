@@ -21,11 +21,14 @@ public sealed class McpProtocol(string serverName, string serverVersion, IReadOn
     const string Instructions = "Controls the BDO Timers app on this PC. Times in results are UTC and the PC's local time. "
         + "The app has to be running with Agent access switched on in its Settings.";
 
+    /// <summary>A repeated key is an error here; a JsonObject would throw only when it is first read.</summary>
+    static readonly JsonDocumentOptions Strict = new() { AllowDuplicateProperties = false };
+
     /// <summary>The reply to one message, or null when it needs none.</summary>
     public async Task<string?> HandleAsync(string message, CancellationToken ct)
     {
         JsonNode? parsed;
-        try { parsed = JsonNode.Parse(message); }
+        try { parsed = JsonNode.Parse(message, documentOptions: Strict); }
         catch (JsonException) { return Error(null, ParseError, "Invalid JSON."); }
         if (parsed is not JsonObject request || request["method"] is not JsonValue methodValue || !methodValue.TryGetValue<string>(out var method))
             return Error((parsed as JsonObject)?["id"], InvalidRequest, "Not a JSON-RPC request.");
