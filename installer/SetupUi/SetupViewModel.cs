@@ -134,6 +134,9 @@ internal sealed class SetupViewModel : INotifyPropertyChanged
         CommandManager.InvalidateRequerySuggested();
     }
 
+    /// <summary>A new version goes where the installed one is.</summary>
+    public bool CanChooseFolder { get; } = SetupFlow.ExistingRoot is null;
+
     public string InstalledFolder => _installedRoot is null ? "" : SetupFlow.AppFolder(_installedRoot);
     public bool HasInstalledFolder => _installedRoot is not null;
 

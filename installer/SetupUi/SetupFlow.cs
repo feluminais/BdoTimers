@@ -94,18 +94,23 @@ internal sealed class SetupFlow
 
     public static bool IsCancelled(int status) => status == ErrorCancelled;
 
-    /// <summary>InstallRoot from the command line if given, else the installed one, else %LocalAppData%\Programs.</summary>
+    /// <summary>Where an installed copy is, which a new version keeps: Data is in that folder and would stay behind.
+    /// Null when nothing is there.</summary>
+    public static string? ExistingRoot => InstalledRoot is { } root && Directory.Exists(AppFolder(root)) ? root : null;
+
+    /// <summary>The installed copy's folder, else InstallRoot from the command line, else %LocalAppData%\Programs.</summary>
     public string InitialInstallRoot
     {
         get
         {
+            if (ExistingRoot is { } existing) return existing;
             // The quote goes: Windows reads "D:\My Games\" as D:\My Games" because \" escapes it.
             var fromCommandLine = _engine.ContainsVariable(InstallRootVariable)
                 ? _engine.GetVariableString(InstallRootVariable).Trim().Trim('"')
                 : "";
             return fromCommandLine.Length > 0
                 ? fromCommandLine
-                : InstalledRoot ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs");
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs");
         }
     }
 
