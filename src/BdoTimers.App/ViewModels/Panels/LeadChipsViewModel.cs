@@ -74,7 +74,7 @@ public sealed partial class LeadChip(int minutes, bool isCustom) : ObservableObj
     /// <summary>A time the user added; it shows a cross and clicking it removes it.</summary>
     public bool IsCustom => isCustom;
     public string? Tip => isCustom ? "Remove" : null;
-    public string Label => minutes == 0 ? "At spawn" : minutes.ToString();
+    public string Label => minutes == 0 ? "On time" : minutes.ToString();
 
     partial void OnIsOnChanged(bool value) => Toggled?.Invoke();
 }

@@ -238,6 +238,7 @@
                                            Margin="8,0,0,0" TextAlignment="Right" VerticalAlignment="Center" />
                                 <!-- The padded, filled border is the hover area; the glyph alone is too small a target -->
                                 <Border Background="Transparent" Padding="6,4,2,4" VerticalAlignment="Center" ToolTipService.InitialShowDelay="0"
+                                        Visibility="{Binding IsFarm, Converter={StaticResource BoolToVisibility}}"
                                         ToolTip="Growth from My Gardens. If your gardens differ, use the lowest.">
                                     <controls:InfoIcon Size="12" Foreground="{DynamicResource SubtleBrush}" />
                                 </Border>
