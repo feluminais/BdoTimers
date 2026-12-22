@@ -101,7 +101,7 @@ public static class Presets
     public static TimerDef HorseRun(TimerDef template, int number) => template with
     {
         Id = Guid.NewGuid(), Name = $"{template.Name} {number}", Preset = HorseRegistrationRun,
-        HorseRunNumber = number, StartHotkey = null, ImageFile = null,
+        HorseRunNumber = number, StartHotkey = null, ImageFile = null, ImageFocus = null,
     };
 
     /// <summary>A horse registration that is running or paused; these count towards the limit of runs.</summary>

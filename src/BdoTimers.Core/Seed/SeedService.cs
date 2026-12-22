@@ -78,7 +78,7 @@ public static class SeedService
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
         var fresh = ToTimers(seed, alerts, id)
             .Select(t => previous.TryGetValue(t.Name, out var old)
-                ? t with { Id = old.Id, Enabled = old.Enabled, Alerts = old.Alerts, ImageFile = old.ImageFile }
+                ? t with { Id = old.Id, Enabled = old.Enabled, Alerts = old.Alerts, ImageFile = old.ImageFile, ImageFocus = old.ImageFocus }
                 : t)
             .ToList();
         var bundled = fresh.Select(t => t.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);

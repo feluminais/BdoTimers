@@ -84,7 +84,8 @@ public class SeedServiceTests
         {
             Timers = applied.Timers
                 .Where(t => t.Name != "Nouver")
-                .Select(t => t.Name == "Kzarka" ? t with { Alerts = tunedAlerts, Scheduled = new ScheduledSpec() } : t)
+                .Select(t => t.Name == "Kzarka" 
+                    ? t with { Alerts = tunedAlerts, Scheduled = new ScheduledSpec(), ImageFile = "own.png", ImageFocus = new(0.2, 0.3) } : t)
                 .ToList(),
         };
 
@@ -94,6 +95,7 @@ public class SeedServiceTests
         var kzarka = reset.Timers.Single(t => t.Name == "Kzarka");
         Assert.Equal(2, kzarka.Scheduled!.Slots.Count);
         Assert.Equal(tunedAlerts, kzarka.Alerts);
+        Assert.Equal(("own.png", new PicturePoint(0.2, 0.3)), (kzarka.ImageFile, kzarka.ImageFocus));
         Assert.Contains(reset.Timers, t => t.Name == "Nouver");
         Assert.Equal(3, reset.Timers.Count);
     }
