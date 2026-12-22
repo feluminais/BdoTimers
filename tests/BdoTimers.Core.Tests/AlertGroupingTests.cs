@@ -20,6 +20,16 @@ public class AlertGroupingTests
     }
 
     [Fact]
+    public void An_alert_that_waited_its_turn_tells_the_minutes_left_when_it_plays()
+    {
+        var alert = Event("Kzarka", T, 5);
+
+        Assert.Same(alert, alert.At(T.AddMinutes(-4.2)));
+        Assert.Equal(3, alert.At(T.AddMinutes(-3)).MinutesLeft);
+        Assert.Equal(0, alert.At(T.AddSeconds(30)).MinutesLeft);
+    }
+
+    [Fact]
     public void Different_instants_or_minutes_left_stay_separate()
     {
         var merged = AlertGrouping.Group([Event("Kzarka", T, 5), Event("Nouver", T.AddMinutes(30), 5), Event("Uturi", T, 1)]);

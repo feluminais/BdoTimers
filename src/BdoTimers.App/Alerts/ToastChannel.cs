@@ -46,11 +46,12 @@ public sealed partial class ToastChannel
         }
     }
 
-    /// <summary>Urgent (or alarm) scenario so it breaks through gaming Do Not Disturb; our own sound plays instead of the toast's.</summary>
-    public void ShowUrgent(AlertMessage message)
+    /// <summary>Urgent (or alarm) scenario so it breaks through gaming Do Not Disturb; our own sound plays instead of the
+    /// toast's. False when Windows notifications are unavailable.</summary>
+    public bool ShowUrgent(AlertMessage message)
     {
         var scenario = Environment.OSVersion.Version.Build >= UrgentScenarioBuild ? "urgent" : "alarm";
-        Show($"""
+        return Show($"""
             <toast scenario="{scenario}">
               <visual><binding template="ToastGeneric"><text>{Escape(message.Title)}</text><text>{Escape(message.Body)}</text></binding></visual>
               <audio silent="true"/>

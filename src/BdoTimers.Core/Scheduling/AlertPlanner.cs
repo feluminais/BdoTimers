@@ -42,7 +42,7 @@ public sealed class AlertPlanner
         {
             if (muted.Contains(new MutedOccurrence(timer.Id, occurrence))) continue;
             if (NewlyDueLead(timer, occurrence, leads, now, bossAlertsAfterUtc) is { } fired)
-                yield return new AlertEvent([timer], occurrence, fired, MinutesLeft(occurrence, now));
+                yield return new AlertEvent([timer], occurrence, fired, AlertEvent.MinutesUntil(occurrence, now));
         }
     }
 
@@ -129,9 +129,6 @@ public sealed class AlertPlanner
             .Where(l => l >= 0).Distinct().Order().ToArray();
 
     static Guid EventVersion(TimerDef timer) => timer.Kind == TimerKind.OneTime ? timer.OneTime?.ScheduleVersion ?? Guid.Empty : Guid.Empty;
-
-    static int MinutesLeft(DateTimeOffset occurrence, DateTimeOffset now) =>
-        Math.Max(0, (int)Math.Ceiling((occurrence - now).TotalMinutes));
 
     /// <summary>A timer whose times can't be worked out (e.g. an unknown time zone) is skipped, so the others still
     /// alert; it is logged once rather than every tick.</summary>

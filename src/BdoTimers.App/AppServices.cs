@@ -115,7 +115,7 @@ public sealed class AppServices : IDisposable
         Tts = new TtsChannel(new KokoroEngine(Path.Combine(AppContext.BaseDirectory, "Voice", "kokoro")),
             new SpeechCache(Path.Combine(dataDir, "speech"), Path.Combine(AppContext.BaseDirectory, "Voice", "speech")));
         Tts.CleanCacheInBackground();
-        _alerts = new AlertDispatcher(_toast, _sound, Tts, Settings, Sounds, Timers, Health);
+        _alerts = new AlertDispatcher(_toast, _sound, Tts, Settings, Sounds, Timers, Clock, Health);
         Audio = new AudioPreview(_sound, Tts, Sounds, Settings, Health);
         Files = new UserFiles(Art, Sounds, Timers, Settings);
         Support = new SupportTools(_alerts, Health, Clock, dataDir, _updateShutdown.Token);

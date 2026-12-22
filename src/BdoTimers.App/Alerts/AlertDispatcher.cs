@@ -15,9 +15,12 @@ namespace BdoTimers.App.Alerts;
 /// </summary>
 public sealed class AlertDispatcher(
     ToastChannel toast, SoundChannel sound, TtsChannel tts, PersistentState<AppSettings> settings, UserSounds userSounds,
-    TimerStore timers, AppHealth? health = null)
+    TimerStore timers, IClock clock, AppHealth? health = null)
     : IAlertSink
 {
+    /// <summary>A long sound of the player's own stops here, so the speech and the next alert aren't held up.</summary>
+    static readonly TimeSpan LongestSound = TimeSpan.FromSeconds(15);
+
     readonly SemaphoreSlim _audio = new(1, 1);
 
     public void Dispatch(AlertEvent alert) => _ = RunAsync(alert);
@@ -49,11 +52,11 @@ public sealed class AlertDispatcher(
     }, clearFailure: false);
 
     public void NotifyEndedWhileAway(TimerDef timer) =>
-        Try("toast", () => toast.ShowInfo(timer.Name, timer.OneTime is { } oneTime
+        Try("toast", () => RequireShown(toast.ShowInfo(timer.Name, timer.OneTime is { } oneTime
             ? $"Missed event at {OneTimeEvents.AtUtc(oneTime).ToLocalTime():MMM d, HH:mm}."
             : timer.Countdown?.EndsAtUtc is { } end
             ? $"Countdown ended at {end.ToLocalTime():HH:mm}."
-            : "Countdown ended."));
+            : "Countdown ended.")));
 
     async Task RunAsync(AlertEvent planned, bool test = false, AppSettings? previewSettings = null)
     {
@@ -63,13 +66,14 @@ public sealed class AlertDispatcher(
         var configs = alert.Timers.Select(t => t.Alerts).ToList();
         // Successful alerts are logged too, so a missed one can be told apart from one that never played.
         var played = new List<string>();
-        if (configs.Any(c => c.Toast.Enabled) && Try("toast", () => toast.ShowUrgent(message))) played.Add("toast");
+        if (configs.Any(c => c.Toast.Enabled) && Try("toast", () => RequireShown(toast.ShowUrgent(message)))) played.Add("toast");
 
         await _audio.WaitAsync();
         try
         {
             // Sound may have waited behind another alert while the player changed regions.
             if (Eligible(timers.Current, planned, test) is not { } current) return;
+            current = current.At(clock.UtcNow);
             configs = current.Timers.Select(t => t.Alerts).ToList();
             message = AlertMessage.Build(current);
             var s = previewSettings ?? settings.Current;
@@ -78,7 +82,7 @@ public sealed class AlertDispatcher(
                 : null;
             if (configs.FirstOrDefault(c => c.Sound.Enabled) is { } withSound
                 && SoundKeys.Playable(withSound.Sound.Key, s.AlertSound, userSounds.Exists) is { } key
-                && await TryAsync("sound", () => sound.PlayAsync(key, s.Volume)))
+                && await TryAsync("sound", () => PlaySoundAsync(key, s.Volume)))
                 played.Add("sound");
             if (speech is not null && await TryAsync("tts", () => SpeakAsync(current, speech, s, test)))
                 played.Add("voice");
@@ -88,6 +92,17 @@ public sealed class AlertDispatcher(
             _audio.Release();
         }
         if (!test) Log.Info($"Alert: {message.Speech} ({(played.Count > 0 ? string.Join(", ", played) : "nothing played")})");
+    }
+
+    async Task PlaySoundAsync(string key, float volume)
+    {
+        using var limit = new CancellationTokenSource(LongestSound);
+        await sound.PlayAsync(key, volume, limit.Token);
+    }
+
+    static void RequireShown(bool shown)
+    {
+        if (!shown) throw new InvalidOperationException("Windows notifications are unavailable");
     }
 
     /// <summary>Rechecks after every synthesis, keeping custom timers when a shared boss becomes inactive.</summary>

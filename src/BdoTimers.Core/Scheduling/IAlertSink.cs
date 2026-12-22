@@ -7,6 +7,13 @@ public sealed record AlertEvent(IReadOnlyList<TimerDef> Timers, DateTimeOffset O
 {
     /// <summary>The boss selection at planning time; custom timers do not depend on it.</summary>
     public Guid? BossSelectionVersion { get; init; }
+
+    /// <summary>The same alert with the minutes left at <paramref name="now"/>, for one that had to wait its turn.</summary>
+    public AlertEvent At(DateTimeOffset now) =>
+        MinutesUntil(OccurrenceUtc, now) is var left && left == MinutesLeft ? this : this with { MinutesLeft = left };
+
+    internal static int MinutesUntil(DateTimeOffset occurrence, DateTimeOffset now) =>
+        Math.Max(0, (int)Math.Ceiling((occurrence - now).TotalMinutes));
 }
 
 /// <summary>Receives alerts from the scheduler thread. Implementations must not throw.</summary>
