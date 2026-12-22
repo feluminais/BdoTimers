@@ -7,10 +7,7 @@ public enum CalendarKind { Boss, Weekly, Event, Countdown, DailyReset, WeeklyRes
 
 /// <summary>A boss spawn, a weekly timer's occurrence, a one-time event, a running countdown's end or a to-do reset;
 /// resets have no timer.</summary>
-public sealed record CalendarItem(CalendarKind Kind, DateTimeOffset AtUtc, TimerDef? Timer, CellState State)
-{
-    public bool IsReset => Kind is CalendarKind.DailyReset or CalendarKind.WeeklyReset;
-}
+public sealed record CalendarItem(CalendarKind Kind, DateTimeOffset AtUtc, TimerDef? Timer, CellState State);
 
 /// <summary>A local day of a month view; <see cref="InMonth"/> is false for the days before and after the month.</summary>
 public sealed record CalendarDay(DateOnly Date, bool InMonth, IReadOnlyList<CalendarItem> Items);

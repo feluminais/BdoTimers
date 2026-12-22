@@ -66,6 +66,69 @@ public class CalendarViewTests
         finally { window.Close(); }
     });
 
+    [Fact]
+    public void A_small_cell_shows_dots_and_the_filters_take_their_own_row() => WpfTest.Run(() =>
+    {
+        var day = new CalendarDayViewModel(_ => { });
+        var at = new DateTimeOffset(2026, 10, 4, 12, 0, 0, TimeSpan.Zero);
+        var items = Enumerable.Range(1, 4)
+            .Select(i => new BdoTimers.Core.Scheduling.CalendarItem(CalendarKind.Event, at, new() { Name = $"Event {i}" }, CellState.Upcoming)).ToList();
+        day.Show(new CalendarDay(new DateOnly(2026, 10, 4), true, []), items, isToday: false, isSelected: false);
+        var view = new CalendarView { DataContext = new CalendarStandIn(new RelayCommand(() => { }), day) };
+        var window = new Window { Content = view, Width = 960, Height = 760, Left = -10000, Top = -10000, ShowInTaskbar = false };
+        try
+        {
+            window.Show();
+            WpfTest.Drain();
+            IEnumerable<FrameworkElement> Shown(string part) => PanelFocusScope.Descendants(view).OfType<FrameworkElement>()
+                .Where(e => e.IsVisible && e.DataContext is CalendarLine && (e as TextBlock)?.Text == part);
+            double Top(FrameworkElement e) => e.TranslatePoint(new Point(), view).Y;
+            var month = (FrameworkElement)view.FindName("MonthBar");
+            var filters = (FrameworkElement)view.FindName("Filters");
+            Assert.False(view.IsCompact);
+            Assert.Single(Shown("Event 1"));
+            Assert.True(Top(filters) < Top(month) + month.ActualHeight);
+
+            (window.Width, window.Height) = (640, 420);
+            WpfTest.Drain();
+            Assert.True(view.IsCompact);
+            Assert.Empty(Shown("Event 1"));
+            Assert.Equal(3, PanelFocusScope.Descendants(view).OfType<System.Windows.Shapes.Ellipse>()
+                .Count(e => e.IsVisible && e.DataContext is CalendarLine));
+            Assert.True(Top(filters) >= Top(month) + month.ActualHeight);
+        }
+        finally { window.Close(); }
+    });
+
+    [Fact]
+    public void The_filters_settle_beside_or_under_the_month_at_every_width() => WpfTest.Run(() =>
+    {
+        var view = new CalendarView { DataContext = new CalendarStandIn(new RelayCommand(() => { }), new CalendarDayViewModel(_ => { })) };
+        var window = new Window { Content = view, Width = 960, Height = 640, Left = -10000, Top = -10000, ShowInTaskbar = false };
+        try
+        {
+            window.Show();
+            WpfTest.Drain();
+            var month = (FrameworkElement)view.FindName("MonthBar");
+            var filters = (FrameworkElement)view.FindName("Filters");
+            var changes = 0;
+            ((FrameworkElement)filters.Parent).SizeChanged += (_, _) => changes++;
+            var rows = new HashSet<bool>();
+            for (var width = 780.0; width <= 960; width += 4)
+            {
+                changes = 0;
+                view.Width = width;
+                view.UpdateLayout();
+                Assert.True(changes <= 4, $"{changes} layouts at {width}");
+                var (m, f) = (month.TranslatePoint(new Point(month.ActualWidth, month.ActualHeight), view), filters.TranslatePoint(new Point(), view));
+                Assert.True(f.X >= m.X || f.Y >= m.Y, $"overlap at {width}");
+                rows.Add(f.X >= m.X);
+            }
+            Assert.Equal(2, rows.Count);
+        }
+        finally { window.Close(); }
+    });
+
     public sealed class CalendarStandIn(ICommand command, CalendarDayViewModel day)
     {
         public ICommand PreviousMonthCommand => command;

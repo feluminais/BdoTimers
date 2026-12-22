@@ -154,6 +154,8 @@ public sealed partial class CalendarDayViewModel(Action<DateOnly> select) : Obse
 {
     /// <summary>Lines of own timers and events a cell has room for, "+N more" included.</summary>
     const int CellLines = 3;
+    /// <summary>Dots a compact cell has room for.</summary>
+    const int CellDots = 3;
 
     [ObservableProperty] private DateOnly _date;
     [ObservableProperty] private string _number = "";
@@ -163,6 +165,8 @@ public sealed partial class CalendarDayViewModel(Action<DateOnly> select) : Obse
     /// <summary>The next boss spawn is on this day.</summary>
     [ObservableProperty] private bool _isNext;
     [ObservableProperty] private IReadOnlyList<CalendarLine> _lines = [];
+    /// <summary>The own timers and events a compact cell shows as dots.</summary>
+    [ObservableProperty] private IReadOnlyList<CalendarLine> _dots = [];
     [ObservableProperty] private string? _more;
     [ObservableProperty] private string? _bossSummary;
     [ObservableProperty] private string _automationName = "";
@@ -180,8 +184,10 @@ public sealed partial class CalendarDayViewModel(Action<DateOnly> select) : Obse
         IsNext = items.Any(i => i.State == CellState.Next);
         // Own timers and events first: bosses spawn every day, so they're counted rather than listed.
         var own = items.Where(i => i.Kind is not (CalendarKind.Boss or CalendarKind.DailyReset)).ToList();
-        var lines = own.Take(own.Count > CellLines ? CellLines - 1 : CellLines)
+        var dots = own.Take(CellDots)
             .Select(i => new CalendarLine(Formats.Time(i.AtUtc), CalendarRowViewModel.NameOf(i), i.State)).ToList();
+        if (!Dots.SequenceEqual(dots)) Dots = dots;
+        var lines = dots.Take(own.Count > CellLines ? CellLines - 1 : CellLines).ToList();
         if (!Lines.SequenceEqual(lines)) Lines = lines;
         More = own.Count > lines.Count ? $"+{own.Count - lines.Count} more" : null;
         var bosses = items.Count(i => i.Kind == CalendarKind.Boss);
@@ -191,7 +197,10 @@ public sealed partial class CalendarDayViewModel(Action<DateOnly> select) : Obse
 }
 
 /// <summary>A line in a month cell.</summary>
-public sealed record CalendarLine(string Time, string Name, CellState State);
+public sealed record CalendarLine(string Time, string Name, CellState State)
+{
+    public string Label => $"{Time} {Name}";
+}
 
 /// <summary>An item in the chosen day's list; clicking opens its panel, and a boss or weekly timer can be skipped.</summary>
 public sealed partial class CalendarRowViewModel(CalendarItem item, Action<Guid> open, Action<Guid, DateTimeOffset> toggleSkip)
