@@ -88,7 +88,7 @@
                 <TextBlock Text="Weekly" Style="{StaticResource DisplayText}" FontSize="19" VerticalAlignment="Center" />
             </DockPanel>
             <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <StackPanel Margin="0,0,8,0">
+                <StackPanel Margin="0,0,2,0">
                     <ItemsControl ItemsSource="{Binding WeeklyOn}" ItemTemplate="{StaticResource TodoListCard}" />
                     <ItemsControl ItemsSource="{Binding WeeklyOff}" ItemTemplate="{StaticResource TodoOffRow}" />
                 </StackPanel>

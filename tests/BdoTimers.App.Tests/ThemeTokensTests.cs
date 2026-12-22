@@ -41,7 +41,7 @@ public class ThemeTokensTests
         {
             Assert.True(Ratio("TextBrush", card) >= textRatio, $"text on {card}");
             Assert.True(Ratio("SubtleBrush", card) >= 7, $"secondary on {card}");
-            Assert.True(Ratio("PastBrush", card) >= 3.5, $"dim on {card}");
+            Assert.True(Ratio("PastBrush", card) >= 4.5, $"dim on {card}");
             Assert.True(Ratio("DangerBrush", card) >= 4.5, $"danger on {card}");
         }
         if (preset is null) Assert.Equal(Colors.Black, ((SolidColorBrush)tokens["BgBrush"]).Color);

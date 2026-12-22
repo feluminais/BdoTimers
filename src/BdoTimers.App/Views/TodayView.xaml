@@ -424,7 +424,7 @@
                     <TextBlock DockPanel.Dock="Top" Text="Nothing in the next 24 hours" Style="{StaticResource LabelText}" Margin="0,4,0,0"
                                Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-                        <StackPanel Margin="0,0,10,0">
+                        <StackPanel Margin="0,0,2,0">
                             <!-- The time now heads the list as a gold rule -->
                             <Grid Margin="0,2,0,4">
                                 <Grid.ColumnDefinitions>

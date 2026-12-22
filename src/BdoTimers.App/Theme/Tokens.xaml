@@ -20,7 +20,7 @@
     <SolidColorBrush x:Key="HoverTextBrush" Color="{StaticResource TextColor}" />
     <SolidColorBrush x:Key="TextBrush" Color="{StaticResource TextColor}" />
     <SolidColorBrush x:Key="SubtleBrush" Color="#B3A585" />
-    <SolidColorBrush x:Key="PastBrush" Color="#7A6A4E" />
+    <SolidColorBrush x:Key="PastBrush" Color="#8F7D5C" />
     <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
     <SolidColorBrush x:Key="AccentSoftBrush" Color="#99B89A5E" />
     <SolidColorBrush x:Key="AccentFillBrush" Color="#1FB89A5E" />

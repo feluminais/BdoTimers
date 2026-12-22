@@ -103,7 +103,7 @@
                 <ControlTemplate TargetType="ButtonBase">
                     <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}"
-                            CornerRadius="{Binding (controls:Ui.CornerRadius), RelativeSource={RelativeSource TemplatedParent}}"
+                            CornerRadius="{TemplateBinding controls:Ui.CornerRadius}"
                             SnapsToDevicePixels="True">
                         <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                           VerticalAlignment="{TemplateBinding VerticalContentAlignment}" RecognizesAccessKey="True" />
@@ -355,7 +355,7 @@
                     <Grid Background="Transparent">
                         <Border Height="28" Margin="0,0,10,0" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}"
-                                CornerRadius="{Binding (controls:Ui.CornerRadius), RelativeSource={RelativeSource TemplatedParent}}"
+                                CornerRadius="{TemplateBinding controls:Ui.CornerRadius}"
                                 SnapsToDevicePixels="True">
                             <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                               VerticalAlignment="{TemplateBinding VerticalContentAlignment}" RecognizesAccessKey="True" />
@@ -561,21 +561,58 @@
                         <Trigger Property="controls:Ui.HasError" Value="True">
                             <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
                         </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.4" />
+                        </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
     </Style>
 
-    <!-- Thin scrollbars in either orientation -->
+    <!-- Scrollbars: a thin rounded grip at the outer edge of an area wide enough to grab -->
     <Style x:Key="ScrollThumb" TargetType="Thumb">
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Thumb">
-                    <Border x:Name="Bd" Background="{DynamicResource HairlineStrongBrush}" />
+                    <Grid Background="Transparent">
+                        <Border x:Name="Grip" Width="4" HorizontalAlignment="Right" Margin="0,0,1,0" CornerRadius="2"
+                                Background="{DynamicResource HairlineStrongBrush}" />
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                            <Setter TargetName="Grip" Property="Width" Value="8" />
+                            <Setter TargetName="Grip" Property="CornerRadius" Value="4" />
+                            <Setter TargetName="Grip" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsDragging" Value="True">
+                            <Setter TargetName="Grip" Property="Width" Value="8" />
+                            <Setter TargetName="Grip" Property="CornerRadius" Value="4" />
+                            <Setter TargetName="Grip" Property="Background" Value="{DynamicResource AccentBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="ScrollThumbAcross" TargetType="Thumb">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Thumb">
+                    <Grid Background="Transparent">
+                        <Border x:Name="Grip" Height="4" VerticalAlignment="Bottom" Margin="0,0,0,1" CornerRadius="2"
+                                Background="{DynamicResource HairlineStrongBrush}" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Grip" Property="Height" Value="8" />
+                            <Setter TargetName="Grip" Property="CornerRadius" Value="4" />
+                            <Setter TargetName="Grip" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsDragging" Value="True">
+                            <Setter TargetName="Grip" Property="Height" Value="8" />
+                            <Setter TargetName="Grip" Property="CornerRadius" Value="4" />
+                            <Setter TargetName="Grip" Property="Background" Value="{DynamicResource AccentBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -600,13 +637,14 @@
                     <Track x:Name="PART_Track" IsDirectionReversed="True">
                         <Track.DecreaseRepeatButton><RepeatButton x:Name="Decrease" Style="{StaticResource ScrollPage}" Command="ScrollBar.PageUpCommand" /></Track.DecreaseRepeatButton>
                         <Track.IncreaseRepeatButton><RepeatButton x:Name="Increase" Style="{StaticResource ScrollPage}" Command="ScrollBar.PageDownCommand" /></Track.IncreaseRepeatButton>
-                        <Track.Thumb><Thumb Style="{StaticResource ScrollThumb}" /></Track.Thumb>
+                        <Track.Thumb><Thumb x:Name="Thumb" Style="{StaticResource ScrollThumb}" /></Track.Thumb>
                     </Track>
                     <ControlTemplate.Triggers>
                         <Trigger Property="Orientation" Value="Horizontal">
                             <Setter TargetName="PART_Track" Property="IsDirectionReversed" Value="False" />
                             <Setter TargetName="Decrease" Property="Command" Value="ScrollBar.PageLeftCommand" />
                             <Setter TargetName="Increase" Property="Command" Value="ScrollBar.PageRightCommand" />
+                            <Setter TargetName="Thumb" Property="Style" Value="{StaticResource ScrollThumbAcross}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -614,12 +652,12 @@
         </Setter>
         <Style.Triggers>
             <Trigger Property="Orientation" Value="Vertical">
-                <Setter Property="Width" Value="4" />
-                <Setter Property="MinWidth" Value="4" />
+                <Setter Property="Width" Value="12" />
+                <Setter Property="MinWidth" Value="12" />
             </Trigger>
             <Trigger Property="Orientation" Value="Horizontal">
-                <Setter Property="Height" Value="4" />
-                <Setter Property="MinHeight" Value="4" />
+                <Setter Property="Height" Value="12" />
+                <Setter Property="MinHeight" Value="12" />
             </Trigger>
         </Style.Triggers>
     </Style>
@@ -750,6 +788,11 @@
                         </Track.IncreaseRepeatButton>
                         <Track.Thumb><Thumb Style="{StaticResource SliderThumb}" /></Track.Thumb>
                     </Track>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.4" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -818,6 +861,11 @@
                             </Border>
                         </Popup>
                     </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.4" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

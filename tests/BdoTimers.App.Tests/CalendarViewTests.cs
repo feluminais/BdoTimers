@@ -129,6 +129,22 @@ public class CalendarViewTests
         finally { window.Close(); }
     });
 
+    [Fact]
+    public void Filter_chips_have_round_ends() => WpfTest.Run(() =>
+    {
+        var view = new CalendarView { DataContext = new CalendarStandIn(new RelayCommand(() => { }), new CalendarDayViewModel(_ => { })) };
+        var window = new Window { Content = view, Width = 960, Height = 640, Left = -10000, Top = -10000, ShowInTaskbar = false };
+        try
+        {
+            window.Show();
+            WpfTest.Drain();
+            var chips = PanelFocusScope.Descendants((FrameworkElement)view.FindName("Filters")).OfType<ToggleButton>().ToArray();
+            Assert.Equal(4, chips.Length);
+            Assert.All(chips, chip => Assert.Equal(new CornerRadius(12), ((Border)chip.Template.FindName("Bd", chip)).CornerRadius));
+        }
+        finally { window.Close(); }
+    });
+
     public sealed class CalendarStandIn(ICommand command, CalendarDayViewModel day)
     {
         public ICommand PreviousMonthCommand => command;

@@ -61,16 +61,18 @@ public class UiRegressionTests
             var track = Assert.IsType<Track>(bar.Template.FindName("PART_Track", bar));
             Assert.Equal(orientation, track.Orientation);
             Assert.Equal(orientation == Orientation.Vertical, track.IsDirectionReversed);
+            var grip = Assert.IsType<Border>(track.Thumb.Template.FindName("Grip", track.Thumb));
+            Assert.Equal(4, orientation == Orientation.Vertical ? grip.ActualWidth : grip.ActualHeight);
             if (orientation == Orientation.Horizontal)
             {
-                Assert.Equal(4, bar.ActualHeight);
+                Assert.Equal(12, bar.ActualHeight);
                 Assert.True(bar.ActualWidth > 200);
                 Assert.True(track.ValueFromDistance(10, 0) > 0);
                 Assert.Same(ScrollBar.PageRightCommand, track.IncreaseRepeatButton.Command);
             }
             else
             {
-                Assert.Equal(4, bar.ActualWidth);
+                Assert.Equal(12, bar.ActualWidth);
                 Assert.True(bar.ActualHeight > 100);
                 Assert.True(track.ValueFromDistance(0, 10) > 0);
                 Assert.Same(ScrollBar.PageDownCommand, track.IncreaseRepeatButton.Command);
