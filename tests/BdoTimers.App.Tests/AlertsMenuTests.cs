@@ -60,6 +60,16 @@ public class AlertsMenuTests
         // The bell stays lit while its menu is open.
         Assert.Same(window.FindResource("HoverFillBrush"), bell.Background);
 
+        // Resuming is offered only while alerts are paused.
+        var resume = menu.Items.OfType<MenuItem>().Single(i => (string)i.Header == "Resume alerts");
+        Assert.False(resume.IsVisible);
+        ((MainViewModel)window.DataContext).PauseUntilResumedCommand.Execute(null);
+        WpfTest.Drain();
+        Assert.True(resume.IsVisible);
+        ((MainViewModel)window.DataContext).ResumeCommand.Execute(null);
+        WpfTest.Drain();
+        Assert.False(resume.IsVisible);
+
         // The menu closed itself on the press, and the press reaches the bell just after: it is not a click that opens it.
         menu.IsOpen = false;
         WpfTest.Drain();

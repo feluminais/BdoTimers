@@ -94,8 +94,9 @@
                             <ContextMenu>
                                 <MenuItem Header="Pause alerts for 1 hour" Command="{Binding PauseHourCommand}" />
                                 <MenuItem Header="Pause alerts until resumed" Command="{Binding PauseUntilResumedCommand}" />
-                                <Separator />
-                                <MenuItem Header="Resume alerts" Command="{Binding ResumeCommand}" />
+                                <Separator Visibility="{Binding IsPaused, Converter={StaticResource BoolToVisibility}}" />
+                                <MenuItem Header="Resume alerts" Command="{Binding ResumeCommand}"
+                                          Visibility="{Binding IsPaused, Converter={StaticResource BoolToVisibility}}" />
                             </ContextMenu>
                         </Button.ContextMenu>
                         <Grid>

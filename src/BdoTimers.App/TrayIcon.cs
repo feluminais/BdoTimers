@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -68,7 +69,9 @@ public sealed class TrayIcon : IDisposable
         menu.Items.Add(new Separator());
         menu.Items.Add(Item("Pause alerts for 1 hour", () => s.PauseAlerts(TimeSpan.FromHours(1))));
         menu.Items.Add(Item("Pause alerts until resumed", () => s.PauseAlerts(null)));
-        menu.Items.Add(Item("Resume alerts", s.ResumeAlerts));
+        var resume = Item("Resume alerts", s.ResumeAlerts);
+        menu.Items.Add(resume);
+        menu.Opened += (_, _) => resume.Visibility = AlertPause.IsPaused(s.Settings.Current, s.Clock.UtcNow) ? Visibility.Visible : Visibility.Collapsed;
         menu.Items.Add(new Separator());
         menu.Items.Add(Item("Quit", s.Quit));
         return menu;
