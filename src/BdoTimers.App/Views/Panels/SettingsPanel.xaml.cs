@@ -24,16 +24,27 @@ public partial class SettingsPanel : UserControl
 
     RadioButton[] Navs => [GeneralNav, TodayNav, TodoNav, BossesNav, AlertsNav, OverlayNav, DataNav, AboutNav];
 
-    /// <summary>Starts over at the first category, or at the one the panel was opened for, with no search.</summary>
+    SettingsPlace? Place => (DataContext as SettingsPanelViewModel)?.Place;
+
+    /// <summary>Opens at the category the panel was asked for, or where it was left, with no search.</summary>
     void Restart()
     {
         var openAt = (DataContext as SettingsPanelViewModel)?.OpenAt;
-        var nav = Navs.FirstOrDefault(n => (string)n.Tag == openAt) ?? GeneralNav;
+        var offset = openAt is null && Place is { } left ? left.Offset : 0;
+        var nav = Navs.FirstOrDefault(n => (string)n.Tag == (openAt ?? Place?.Category)) ?? GeneralNav;
         _category = (string)nav.Tag;
         nav.IsChecked = true;
         SearchBox.Clear();
         ApplySearch();
-        Scroller.ScrollToTop();
+        Scroller.ScrollToVerticalOffset(offset);
+        if (Place is { } place) (place.Category, place.Offset) = (_category, offset);
+    }
+
+    void Scroller_ScrollChanged(object sender, ScrollChangedEventArgs e)
+    {
+        // The fields inside scroll too, and a search has a length of its own.
+        if (e.OriginalSource == Scroller && e.VerticalChange != 0 && SearchBox.Text.Length == 0 && Place is { } place)
+            place.Offset = e.VerticalOffset;
     }
 
     /// <summary>Switches to a category, ending any search.</summary>
@@ -48,6 +59,7 @@ public partial class SettingsPanel : UserControl
     {
         if (SettingsItems is null) return;
         _category = (string)((RadioButton)sender).Tag;
+        if (Place is { } place) (place.Category, place.Offset) = (_category, 0);
         if (SearchBox.Text.Length > 0) SearchBox.Clear();
         else ApplySearch();
         Scroller.ScrollToTop();

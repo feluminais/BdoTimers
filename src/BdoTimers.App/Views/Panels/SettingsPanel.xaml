@@ -116,7 +116,7 @@
                 <Button Style="{StaticResource PanelDoneButton}" Content="Save" IsDefault="True" IsEnabled="{Binding CanFinish}" />
             </DockPanel>
 
-        <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" Focusable="False">
+        <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" Focusable="False" ScrollChanged="Scroller_ScrollChanged">
             <StackPanel Margin="22,0,22,4">
                 <TextBlock x:Name="NoResults" Text="No settings found" Foreground="{DynamicResource SubtleBrush}"
                            Margin="0,12,0,0" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" />

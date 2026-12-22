@@ -37,6 +37,7 @@ public sealed partial class MainViewModel : ObservableObject, IPanelHost, IDispo
     public CustomViewModel Custom { get; }
     public TodoViewModel Todo { get; }
     public UndoService Undo => _services.Undo;
+    readonly SettingsPlace _settingsPlace = new();
 
     public MainViewModel(AppServices services)
     {
@@ -184,7 +185,7 @@ public sealed partial class MainViewModel : ObservableObject, IPanelHost, IDispo
     }
 
     [RelayCommand]
-    void OpenSettings() => OpenPanel(new SettingsPanelViewModel(_services));
+    void OpenSettings() => OpenPanel(new SettingsPanelViewModel(_services) { Place = _settingsPlace });
 
     /// <summary>Which bosses to follow, each with its alerts, and a way to add one.</summary>
     [RelayCommand]
@@ -198,7 +199,7 @@ public sealed partial class MainViewModel : ObservableObject, IPanelHost, IDispo
     public void OpenOverlaySettings()
     {
         if (Panel is SettingsPanelViewModel settings) settings.ShowCategory("Overlay");
-        else OpenPanel(new SettingsPanelViewModel(_services) { OpenAt = "Overlay" });
+        else OpenPanel(new SettingsPanelViewModel(_services) { OpenAt = "Overlay", Place = _settingsPlace });
     }
 
     [RelayCommand]

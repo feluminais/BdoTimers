@@ -99,8 +99,10 @@ public sealed partial class SettingsPanelViewModel : ObservableObject, IDraftPan
     public bool CanUseData => !DataBusy;
     /// <summary>The overlay's options. They apply at once and are no part of the draft that Save keeps.</summary>
     public OverlayOptionsViewModel Overlay { get; }
-    /// <summary>The category to open on, such as "Bosses", whose Region sets the overlay's server time; General when null.</summary>
+    /// <summary>The category to open on, such as "Bosses", whose Region sets the overlay's server time; <see cref="Place"/> when null.</summary>
     public string? OpenAt { get; init; }
+    /// <summary>Where the page was left, for the next time it opens.</summary>
+    public SettingsPlace Place { get; init; } = new();
     /// <summary>The sheet is asked to switch to a category, ending any search.</summary>
     public event Action<string>? CategoryRequested;
     public void ShowCategory(string category) => CategoryRequested?.Invoke(category);
@@ -549,6 +551,13 @@ public sealed partial class SettingsPanelViewModel : ObservableObject, IDraftPan
 
     [RelayCommand]
     void OpenLicenses() => Shell.Open(Path.Combine(AppContext.BaseDirectory, "licenses"));
+}
+
+/// <summary>The category Settings shows and how far down it is scrolled.</summary>
+public sealed class SettingsPlace
+{
+    public string Category { get; set; } = "General";
+    public double Offset { get; set; }
 }
 
 /// <summary>A line in Settings' "Your sounds": the sound's name with play and remove buttons.</summary>

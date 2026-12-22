@@ -159,7 +159,7 @@ public class PanelMotionTests
 
         Assert.Same(view, content.Content);
         Assert.IsType<SettingsPanelViewModel>(view.DataContext);
-        Assert.True(((RadioButton)view.FindName("GeneralNav")).IsChecked);
+        Assert.True(((RadioButton)view.FindName("DataNav")).IsChecked);
         Assert.Equal("", ((TextBox)view.FindName("SearchBox")).Text);
         Assert.Equal(0, ((ScrollViewer)view.FindName("Scroller")).VerticalOffset);
         Assert.Equal(0, window.IdlePanelViews);
@@ -214,6 +214,32 @@ public class PanelMotionTests
 
         Assert.Same(view, content.Content);
         Assert.True(((RadioButton)view.FindName("GeneralNav")).IsChecked);
+    });
+
+    [Fact]
+    public void Settings_open_again_where_they_were_left() => WithWindow((services, main, window) =>
+    {
+        var content = Named<ContentControl>(window, "PanelContent");
+        main.OpenSettingsCommand.Execute(null);
+        WpfTest.Wait(500);
+        var view = Assert.IsType<SettingsPanel>(content.Content);
+        ((RadioButton)view.FindName("OverlayNav")).IsChecked = true;
+        WpfTest.Drain();
+        var scroller = (ScrollViewer)view.FindName("Scroller");
+        scroller.ScrollToVerticalOffset(120);
+        WpfTest.Drain();
+        Assert.Equal(120, scroller.VerticalOffset);
+        main.ClosePanel();
+        WpfTest.Wait(900);
+
+        main.OpenSettingsCommand.Execute(null);
+        WpfTest.Wait(500);
+
+        Assert.True(((RadioButton)view.FindName("OverlayNav")).IsChecked);
+        Assert.Equal(120, scroller.VerticalOffset);
+        ((RadioButton)view.FindName("DataNav")).IsChecked = true;
+        WpfTest.Drain();
+        Assert.Equal(0, scroller.VerticalOffset);
     });
 
     [Fact]
