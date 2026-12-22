@@ -144,7 +144,7 @@ public sealed partial class MainViewModel : ObservableObject, IPanelHost, IDispo
     {
         if (AskingDiscard) { cancel?.Invoke(); return false; }
         CompletePanelEdits();
-        if (Panel is IDraftPanel draft && (draft.HasChanges || !draft.CanFinish))
+        if (Panel is IDraftPanel { IsGone: false } draft && (draft.HasChanges || !draft.CanFinish))
         {
             _cancelLeave?.Invoke();
             _pendingLeave = leave;

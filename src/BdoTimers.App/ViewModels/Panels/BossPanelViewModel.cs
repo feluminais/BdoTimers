@@ -18,6 +18,7 @@ public sealed partial class BossPanelViewModel : ObservableObject, IDraftPanel
     readonly Guid _id;
     readonly TimerEditor _editor;
     public bool HasChanges => _editor.HasChanges;
+    public bool IsGone { get; private set; }
     public void Save() => _editor.Save();
     public void OnClosed() => _editor.Close();
 
@@ -151,12 +152,9 @@ public sealed partial class BossPanelViewModel : ObservableObject, IDraftPanel
     {
         _host.CompletePanelEdits();
         _services.Undo.DeleteBoss(_id);
-        _discarded = true;
+        IsGone = true;
         _host.ClosePanel();
     }
-
-    bool _discarded;
-    bool IDraftPanel.HasChanges => !_discarded && HasChanges;
 
     internal static string NextSpawnText(TimerDef timer, DateTimeOffset now)
     {

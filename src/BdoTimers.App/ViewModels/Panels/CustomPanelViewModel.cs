@@ -18,8 +18,8 @@ public sealed partial class CustomPanelViewModel : ObservableObject, IDraftPanel
     readonly IPanelHost _host;
     readonly Guid _id;
     readonly TimerEditor _editor;
-    bool _discarded;
-    public bool HasChanges => !_discarded && (_editor.HasChanges || _typedDuration is not null);
+    public bool HasChanges => _editor.HasChanges || _typedDuration is not null;
+    public bool IsGone { get; private set; }
     public void Save() { CommitDuration(); _editor.Save(); }
     bool _syncingDuration;
     bool _loadingSchedule;
@@ -248,7 +248,7 @@ public sealed partial class CustomPanelViewModel : ObservableObject, IDraftPanel
     /// <summary>A finished run is removed by the scheduler; close its panel before another edit targets it.</summary>
     void OnHorseRunChanged() => Application.Current.Dispatcher.BeginInvoke((Action)(() =>
     {
-        if (_host.IsOpen(this) && _services.Timers.Current.Timers.All(t => t.Id != _id)) { _discarded = true; _host.ClosePanel(); }
+        if (_host.IsOpen(this) && _services.Timers.Current.Timers.All(t => t.Id != _id)) { IsGone = true; _host.ClosePanel(); }
     }));
 
     void OnHotkeyConfigChanged()
@@ -422,7 +422,7 @@ public sealed partial class CustomPanelViewModel : ObservableObject, IDraftPanel
         _host.CompletePanelEdits();
         CommitDuration();
         _services.Undo.DeleteTimer(_id);
-        _discarded = true;
+        IsGone = true;
         _host.ClosePanel();
     }
 

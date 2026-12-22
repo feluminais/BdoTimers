@@ -29,6 +29,8 @@ public interface IPanel
 public interface IDraftPanel : IPanel
 {
     bool HasChanges { get; }
+    /// <summary>What the panel edits was deleted, so nothing is left to save or to ask about.</summary>
+    bool IsGone => false;
     void Save();
 }
 

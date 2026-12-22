@@ -115,6 +115,31 @@ public class DraftPanelTests
     });
 
     [Fact]
+    public void DeletingWithAnInvalidFieldClosesThePanelWithoutAsking() => WpfTest.Run(() =>
+    {
+        WithServices(services =>
+        {
+            var timer = Timer();
+            services.Timers.Upsert(timer);
+            using var main = new MainViewModel(services);
+            var panel = new CustomPanelViewModel(services, main, timer) { Name = "" };
+            main.OpenPanel(panel);
+            panel.Delete.ConfirmCommand.Execute(null);
+            Assert.False(main.AskingDiscard);
+            Assert.Null(main.Panel);
+
+            var boss = services.Timers.Current.Timers.First(t => t.IsBuiltIn);
+            var bossPanel = new BossPanelViewModel(services, main, boss);
+            main.OpenPanel(bossPanel);
+            bossPanel.Alerts.VoiceLine = "";
+            Assert.False(bossPanel.CanFinish);
+            bossPanel.Remove.ConfirmCommand.Execute(null);
+            Assert.False(main.AskingDiscard);
+            Assert.Null(main.Panel);
+        });
+    });
+
+    [Fact]
     public void SaveCommitsTitleWithoutRevertingCountdownStartedDuringEditing() => WpfTest.Run(() =>
     {
         WithServices(services =>
