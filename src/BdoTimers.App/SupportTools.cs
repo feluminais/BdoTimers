@@ -31,11 +31,7 @@ public sealed class SupportTools(AlertDispatcher alerts, AppHealth health, ICloc
         finally { health.TestBusy = false; }
     }
 
-    public void OpenDataFolder()
-    {
-        Directory.CreateDirectory(dataDir);
-        Process.Start(new ProcessStartInfo(dataDir) { UseShellExecute = true });
-    }
+    public void OpenDataFolder() => Shell.Open(dataDir);
 
     public void OpenLogs()
     {

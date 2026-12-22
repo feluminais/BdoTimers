@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Security;
@@ -82,8 +81,7 @@ public sealed partial class ToastChannel
         }
     }
 
-    public static void OpenWindowsNotificationSettings() =>
-        Process.Start(new ProcessStartInfo("ms-settings:notifications") { UseShellExecute = true });
+    public static void OpenWindowsNotificationSettings() => Shell.Open("ms-settings:notifications");
 
     bool Show(string xml)
     {

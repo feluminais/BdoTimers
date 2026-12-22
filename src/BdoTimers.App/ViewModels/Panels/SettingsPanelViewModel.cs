@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using Microsoft.Win32;
@@ -532,13 +531,7 @@ public sealed partial class SettingsPanelViewModel : ObservableObject, IDraftPan
     [RelayCommand]
     void OpenRelease()
     {
-        if (_releasePage is not { } page) return;
-        try { Open(page.AbsoluteUri); }
-        catch (Exception ex)
-        {
-            Log.Error("Couldn't open the release page", ex);
-            UpdateStatus = "Couldn't open release";
-        }
+        if (_releasePage is { } page) Shell.Open(page.AbsoluteUri);
     }
 
     [RelayCommand]
@@ -552,12 +545,10 @@ public sealed partial class SettingsPanelViewModel : ObservableObject, IDraftPan
 
     /// <summary>The GPL asks that the source be offered to everyone who gets the app.</summary>
     [RelayCommand]
-    void OpenSource() => Open(GitHubReleaseSource.Repository);
+    void OpenSource() => Shell.Open(GitHubReleaseSource.Repository);
 
     [RelayCommand]
-    void OpenLicenses() => Open(Path.Combine(AppContext.BaseDirectory, "licenses"));
-
-    static void Open(string target) => Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
+    void OpenLicenses() => Shell.Open(Path.Combine(AppContext.BaseDirectory, "licenses"));
 }
 
 /// <summary>A line in Settings' "Your sounds": the sound's name with play and remove buttons.</summary>
