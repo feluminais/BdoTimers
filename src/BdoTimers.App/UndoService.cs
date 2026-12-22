@@ -1,4 +1,5 @@
 using BdoTimers.Core.Scheduling;
+using BdoTimers.Core.Seed;
 using BdoTimers.Core.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -20,6 +21,8 @@ public sealed partial class UndoService : ObservableObject, IDisposable
     public bool DeleteTimer(Guid id) => _history.DeleteTimer(id);
     public bool DeleteBoss(Guid id) => _history.DeleteBoss(id);
     public bool ResetTimer(Guid id) => _history.ResetTimer(id);
+    public void ResetBossAlerts() => _history.ResetBossAlerts();
+    public void ResetTimetable(BossSeed seed) => _history.ResetTimetable(seed);
     public bool DeleteTodoList(Guid id) => _history.DeleteTodoList(id);
     public void Refresh() => _history.Refresh();
     public void ReleasePicture(string? image) => _history.ReleasePicture(image);

@@ -128,7 +128,7 @@ public sealed partial class SettingsPanelViewModel : ObservableObject, IDraftPan
             schedule => UpdateSettings(x => x with { WeeklyTodoReset = schedule }));
         DailyTodoReset.PropertyChanged += (_, _) => OnPropertyChanged(nameof(CanFinish));
         WeeklyTodoReset.PropertyChanged += (_, _) => OnPropertyChanged(nameof(CanFinish));
-        AlertReset = new Confirmation(services.Timers.ResetBossAlerts);
+        AlertReset = new Confirmation(services.Undo.ResetBossAlerts);
         TimetableReset = new Confirmation(() => { services.Timetable.Reset(); RefreshTimetable(); });
         HasDeletedTodoDefaults = services.Todos.Current.Lists.Any(list => list.IsBuiltIn && list.Deleted)
             || services.Todos.Current.Lists.All(list => list.Id != TodoSeed.DailyId)

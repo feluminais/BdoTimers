@@ -61,7 +61,7 @@ public class BossRegionsTests
         using var dir = new TempDir();
         var data = Both();
         var store = new TimerStore(new(dir.File("timers.json"), () => new()), data);
-        store.ResetBossAlerts();
+        store.Update(BossEdits.WithDefaultAlerts);
         Assert.False(store.Current.Timers[0].Enabled);
         Assert.True(store.Current.Timers[1].Enabled);
     }

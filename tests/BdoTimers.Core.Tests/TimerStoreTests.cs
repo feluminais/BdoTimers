@@ -136,7 +136,7 @@ public sealed class TimerStoreTests : IDisposable
     }
 
     [Fact]
-    public void ResetBossAlerts_returns_bosses_to_the_defaults_and_leaves_the_rest()
+    public void Default_boss_alerts_leave_spawn_times_and_other_timers()
     {
         var tuned = new AlertConfig
         {
@@ -149,7 +149,7 @@ public sealed class TimerStoreTests : IDisposable
         _store.Upsert(new TimerDef { Name = "Kzarka", IsBuiltIn = true, Enabled = false, Alerts = tuned, Scheduled = slots });
         _store.Upsert(Countdown() with { Alerts = tuned });
 
-        _store.ResetBossAlerts();
+        _store.Update(BdoTimers.Core.Seed.BossEdits.WithDefaultAlerts);
 
         var boss = _store.Current.Timers.Single(t => t.IsBuiltIn);
         Assert.True(boss.Enabled);

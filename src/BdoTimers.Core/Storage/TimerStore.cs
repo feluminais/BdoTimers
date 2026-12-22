@@ -227,6 +227,38 @@ public sealed class TimerStore(JsonFileStore<AppData> file, AppData initial)
         return restored;
     }
 
+    internal BossReset ResetBossesForUndo(Func<AppData, AppData> reset)
+    {
+        BossReset? done = null;
+        Update(d =>
+        {
+            done = new(d, reset(d));
+            return done.After;
+        });
+        return done!;
+    }
+
+    /// <summary>Brings back the bosses, their skipped spawns and the accepted timetable from before a reset; false when
+    /// one of the region's bosses has changed since.</summary>
+    internal bool RestoreBosses(BossReset reset)
+    {
+        var region = reset.Before.SelectedBossRegion;
+        var restored = false;
+        Update(d =>
+        {
+            if (!BossEdits.Of(d, region).SequenceEqual(BossEdits.Of(reset.After, region))) return d;
+            restored = true;
+            var bosses = BossEdits.Of(reset.Before, region).ToList();
+            var state = BossRegions.State(reset.Before, region);
+            return BossRegions.WithState(d with
+            {
+                Timers = [.. d.Timers.Where(t => !t.IsBuiltIn || BossRegions.RegionOf(t) != region), .. bosses],
+                Muted = [.. d.Muted, .. reset.Before.Muted.Except(reset.After.Muted)],
+            }, BossRegions.State(d, region) with { SeedApplied = state.SeedApplied, AcceptedBossTimetable = state.AcceptedBossTimetable });
+        });
+        return restored;
+    }
+
     static bool StillAsResetLeftIt(TimerDef current, TimerDef after) =>
         current.Kind == after.Kind && current.Preset == after.Preset
         && current.Countdown == after.Countdown && current.Stopwatch == after.Stopwatch;
@@ -359,12 +391,6 @@ public sealed class TimerStore(JsonFileStore<AppData> file, AppData initial)
         });
         return completed;
     }
-
-    /// <summary>The selected region's bosses return to alerts on with default settings; spawn times and custom timers stay.</summary>
-    public void ResetBossAlerts() => Update(d => d with
-    {
-        Timers = d.Timers.Select(t => BossRegions.IsSelected(d, t) ? t with { Enabled = true, Alerts = new AlertConfig() } : t).ToList(),
-    });
 
     public void Modify(Guid id, Func<TimerDef, TimerDef> change) => Update(d =>
     {

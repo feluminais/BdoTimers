@@ -22,8 +22,7 @@ public sealed class BossTimetable(
         timers.Update(data => TimetableUpdates.Apply(data, seeds[data.SelectedBossRegion], names)));
 
     /// <summary>Brings back the selected region's bundled bosses and spawn times; bosses the player added stay.</summary>
-    public void Reset() => ReleasingDroppedPictures(() =>
-        timers.Update(d => SeedService.ResetBuiltIns(d, seeds[d.SelectedBossRegion], new AlertConfig())));
+    public void Reset() => undo.ResetTimetable(seeds[timers.Current.SelectedBossRegion]);
 
     /// <summary>The spawn times this version ships for a boss, or null when its region's timetable no longer has it.</summary>
     public ScheduledSpec? BundledSchedule(TimerDef boss) =>

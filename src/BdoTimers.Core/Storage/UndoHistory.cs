@@ -41,7 +41,7 @@ public sealed class UndoHistory : IDisposable
     {
         var deleted = _timers.DeleteForUndo(id);
         if (deleted is null) return false;
-        Add(message, () => _timers.RestoreDeleted(deleted), deleted.Timer.ImageFile);
+        Add(message, () => _timers.RestoreDeleted(deleted), [deleted.Timer.ImageFile]);
         return true;
     }
 
@@ -55,6 +55,19 @@ public sealed class UndoHistory : IDisposable
         return true;
     }
 
+    /// <summary>The selected region's bosses return to alerts on with default settings.</summary>
+    public void ResetBossAlerts() => ResetBosses("Boss alerts reset", BossEdits.WithDefaultAlerts);
+
+    /// <summary>The selected region's bosses return to <paramref name="seed"/>'s timetable; bosses the player added stay.</summary>
+    public void ResetTimetable(BossSeed seed) =>
+        ResetBosses("Bosses reset", data => SeedService.ResetBuiltIns(data, seed, new AlertConfig()));
+
+    void ResetBosses(string message, Func<AppData, AppData> change)
+    {
+        var reset = _timers.ResetBossesForUndo(change);
+        Add(message, () => _timers.RestoreBosses(reset), reset.Before.Timers.Select(t => t.ImageFile));
+    }
+
     public bool DeleteTodoList(Guid id)
     {
         var deleted = _todos.DeleteForUndo(id);
@@ -63,10 +76,10 @@ public sealed class UndoHistory : IDisposable
         return true;
     }
 
-    void Add(string message, Func<bool> restore, string? image = null)
+    void Add(string message, Func<bool> restore, IEnumerable<string?>? images = null)
     {
         Refresh();
-        _entries.Add(new(message, _clock.UtcNow + _lifetime, restore, image));
+        _entries.Add(new(message, _clock.UtcNow + _lifetime, restore, [.. (images ?? []).OfType<string>()]));
         while (_entries.Count > _capacity) RemoveAt(0);
         Changed?.Invoke();
     }
@@ -105,16 +118,16 @@ public sealed class UndoHistory : IDisposable
 
     public void ReleasePicture(string? image)
     {
-        if (image is not null && _entries.All(e => !string.Equals(e.Image, image, StringComparison.OrdinalIgnoreCase))
+        if (image is not null && _entries.All(e => !e.Images.Contains(image, StringComparer.OrdinalIgnoreCase))
             && _timers.Current.Timers.All(t => !string.Equals(t.ImageFile, image, StringComparison.OrdinalIgnoreCase)))
             _releaseImage?.Invoke(image);
     }
 
     void RemoveAt(int index)
     {
-        var image = _entries[index].Image;
+        var images = _entries[index].Images;
         _entries.RemoveAt(index);
-        ReleasePicture(image);
+        foreach (var image in images) ReleasePicture(image);
     }
 
     public void Dispose()
@@ -123,9 +136,10 @@ public sealed class UndoHistory : IDisposable
         Changed?.Invoke();
     }
 
-    sealed record Entry(string Message, DateTimeOffset ExpiresAtUtc, Func<bool> Restore, string? Image);
+    sealed record Entry(string Message, DateTimeOffset ExpiresAtUtc, Func<bool> Restore, IReadOnlyList<string> Images);
 }
 
 internal sealed record DeletedTimer(TimerDef Timer, int Index, IReadOnlyList<MutedOccurrence> Muted, IReadOnlyList<TimerDef> Completed);
 internal sealed record ResetTimer(TimerDef Before, TimerDef After, IReadOnlyList<TimerDef> Completed);
+internal sealed record BossReset(AppData Before, AppData After);
 internal sealed record DeletedTodoList(TodoList List, int Index);

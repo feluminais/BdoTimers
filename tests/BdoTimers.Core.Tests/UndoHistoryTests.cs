@@ -369,4 +369,77 @@ public sealed class UndoHistoryTests : IDisposable
         Assert.DoesNotContain(_timers.Current.Timers, t => t.Id == old.Id);
         Assert.Single(_timers.Current.Timers, Presets.IsActiveHorseRun);
     }
+
+    static readonly BossSeed Timetable = new("Europe/Berlin",
+        [new("Kzarka", [new(DayOfWeek.Monday, "19:00")]), new("Nouver", [new(DayOfWeek.Tuesday, "14:00")])]);
+
+    /// <summary>Kzarka with its own time, alerts and picture, a skipped spawn of an event boss and no Nouver.</summary>
+    (TimerDef Kzarka, TimerDef Event) OwnBosses()
+    {
+        _timers.Update(d => SeedService.ApplyIfNeeded(d, Timetable, new AlertConfig()));
+        var kzarka = _timers.Current.Timers.Single(t => t.Name == "Kzarka") with
+        {
+            Enabled = false, Alerts = new() { LeadTimesMinutes = [30] }, ImageFile = "kzarka.png",
+            Scheduled = new() { TimeZoneId = "Europe/Berlin", Slots = [new(DayOfWeek.Friday, new(1, 0))] },
+        };
+        var added = BossEdits.Create(_timers.Current) with { Name = "Nouver", ImageFile = "event.png" };
+        _timers.Update(d => d with { Timers = [kzarka, Countdown(), added], Muted = [new(added.Id, T0.AddDays(1))] });
+        return (kzarka, added);
+    }
+
+    [Fact]
+    public void Boss_resets_can_be_undone_one_after_the_other()
+    {
+        var (kzarka, added) = OwnBosses();
+        var released = new List<string>();
+        var undo = new UndoHistory(_timers, _todos, _clock, released.Add);
+        var before = _timers.Current;
+
+        undo.ResetBossAlerts();
+        Assert.Equal("Boss alerts reset", undo.Message);
+        Assert.True(_timers.Current.Timers[0].Enabled);
+        undo.ResetTimetable(Timetable);
+        Assert.Equal("Bosses reset", undo.Message);
+        Assert.Equal(DayOfWeek.Monday, _timers.Current.Timers.Single(t => t.Id == kzarka.Id).Scheduled!.Slots.Single().Day);
+        var renamed = _timers.Current.Timers.Single(t => !t.IsBuiltIn);
+        _timers.Modify(renamed.Id, t => t with { Name = "Renamed" });
+
+        Assert.True(undo.TryUndo());
+        Assert.True(undo.TryUndo());
+
+        Assert.Equal(new[] { kzarka, added }, _timers.Current.Timers.Where(t => t.IsBuiltIn));
+        Assert.Equal("Renamed", _timers.Current.Timers.Single(t => !t.IsBuiltIn).Name);
+        Assert.Equal(before.Muted, _timers.Current.Muted);
+        Assert.Empty(released);
+    }
+
+    [Fact]
+    public void A_boss_edited_after_a_reset_keeps_the_edit()
+    {
+        var (kzarka, _) = OwnBosses();
+        var undo = new UndoHistory(_timers, _todos, _clock);
+        undo.ResetTimetable(Timetable);
+        _timers.SetEnabled(kzarka.Id, true);
+
+        Assert.False(undo.TryUndo());
+
+        Assert.True(_timers.Current.Timers.Single(t => t.Id == kzarka.Id).Enabled);
+    }
+
+    [Fact]
+    public void A_reset_lets_go_of_a_dropped_boss_picture_once_it_can_no_longer_be_undone()
+    {
+        var (_, added) = OwnBosses();
+        _timers.Update(d => d with { Timers = [.. d.Timers, added with { Id = Guid.NewGuid(), AddedByUser = false, ImageFile = "old.png" }] });
+        var released = new List<string>();
+        var undo = new UndoHistory(_timers, _todos, _clock, released.Add);
+
+        undo.ResetTimetable(Timetable);
+        Assert.Empty(released);
+        _clock.UtcNow = T0.AddSeconds(16);
+        undo.Refresh();
+
+        Assert.Single(released);
+        Assert.DoesNotContain(_timers.Current.Timers, t => t.ImageFile == released[0]);
+    }
 }

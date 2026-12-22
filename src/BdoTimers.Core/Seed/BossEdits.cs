@@ -18,6 +18,12 @@ public static class BossEdits
     public static bool IsNameFree(AppData data, string regionId, string name, Guid? except = null) =>
         Of(data, regionId).All(t => t.Id == except || !string.Equals(t.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>The selected region's bosses with alerts on and default settings; spawn times and custom timers stay.</summary>
+    public static AppData WithDefaultAlerts(AppData data) => data with
+    {
+        Timers = data.Timers.Select(t => BossRegions.IsSelected(data, t) ? t with { Enabled = true, Alerts = new AlertConfig() } : t).ToList(),
+    };
+
     /// <summary>A boss for the selected region under the first free "New boss" name, spawning Monday 20:00 server time.</summary>
     public static TimerDef Create(AppData data)
     {
