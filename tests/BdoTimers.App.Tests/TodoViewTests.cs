@@ -49,6 +49,37 @@ public sealed class TodoViewTests
     });
 
     [Fact]
+    public void The_open_editor_keeps_a_task_added_by_an_agent() => WpfTest.Run(() =>
+    {
+        var path = Path.Combine(Path.GetTempPath(), "BdoTimers.Todo." + Guid.NewGuid().ToString("N"));
+        try
+        {
+            using var services = new AppServices(Application.Current, path);
+            var list = services.Todos.Current.Lists.First(l => l.Rows.Count > 1);
+            TodoList Saved() => services.Todos.Current.Lists.Single(l => l.Id == list.Id);
+            var panel = new TodoListPanelViewModel(services, new Host(), list.Id);
+            var typedIn = panel.Rows[0];
+            void AgentAdds(string text) => services.Todos.Modify(list.Id, l => l with { Rows = [.. l.Rows, new TodoRow { Text = text }] });
+
+            AgentAdds("From an agent");
+            typedIn.Text = "Edited";
+            WpfTest.Drain();
+            Assert.Same(typedIn, panel.Rows[0]);
+            Assert.Equal("From an agent", panel.Rows[^1].Text);
+
+            panel.Remove(panel.Rows[1].Id);
+            AgentAdds("Another");
+            panel.Rows[0].Text = "Edited again";
+            panel.OnClosed();
+
+            Assert.Equal("Edited again", Saved().Rows[0].Text);
+            Assert.DoesNotContain(Saved().Rows, r => r.Id == list.Rows[1].Id);
+            Assert.Equal(["From an agent", "Another"], Saved().Rows.TakeLast(2).Select(r => r.Text));
+        }
+        finally { if (Directory.Exists(path)) Directory.Delete(path, true); }
+    });
+
+    [Fact]
     public void A_list_card_reports_how_far_along_it_is() => WpfTest.Run(() =>
     {
         var path = Path.Combine(Path.GetTempPath(), "BdoTimers.Todo." + Guid.NewGuid().ToString("N"));

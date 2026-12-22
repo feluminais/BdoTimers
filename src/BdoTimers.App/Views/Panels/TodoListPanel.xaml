@@ -36,7 +36,7 @@
                 </Grid>
                 <StackPanel Orientation="Horizontal" Margin="14,2,0,4"
                             Visibility="{Binding Removal.IsAsking, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock Text="{Binding ChildCount, StringFormat='Remove with {0} rows?'}" Style="{StaticResource LabelText}"
+                    <TextBlock Text="{Binding RemovalQuestion}" Style="{StaticResource LabelText}"
                                VerticalAlignment="Center" />
                     <Button Style="{StaticResource DangerLinkButton}" Content="Yes" Command="{Binding Removal.ConfirmCommand}"
                             Margin="8,0,0,0" />

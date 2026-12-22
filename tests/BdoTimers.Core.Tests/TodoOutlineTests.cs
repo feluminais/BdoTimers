@@ -114,12 +114,34 @@ public sealed class TodoOutlineTests
         var blankParent = new TodoOutlineRow(Guid.NewGuid(), "", false, 0);
         var staged = new List<TodoOutlineRow> { blankParent, new(child.Id, child.Text, child.Done, 1) };
 
-        var merged = TodoOutline.MergeChecks(staged, [child with { Done = false }]);
+        var merged = TodoOutline.Merge(staged, [child with { Done = false }], new HashSet<Guid> { child.Id });
 
         Assert.Equal(blankParent, merged[0]);
         Assert.Equal(1, merged[1].Level);
         Assert.False(merged[1].Done);
         Assert.Equal("Child", TodoOutline.Build(merged).Single().Text);
+    }
+
+    [Fact]
+    public void Rows_added_in_storage_join_the_editor_and_rows_removed_in_the_editor_stay_removed()
+    {
+        var (kept, removed) = (new TodoRow { Text = "Kept", Done = true }, new TodoRow { Text = "Removed" });
+        var known = new HashSet<Guid> { kept.Id, removed.Id };
+        List<TodoOutlineRow> staged = [new(kept.Id, "Edited", true, 0), Item("New here")];
+
+        var merged = TodoOutline.Merge(staged,
+            [kept with { Done = false, Children = [new TodoRow { Text = "Added child" }] }, removed, new TodoRow { Text = "Added" }], known);
+
+        Assert.Equal(["Edited", "-Added child", "New here", "Added"], Shape(merged));
+        Assert.False(merged[0].Done);
+    }
+
+    [Fact]
+    public void A_child_added_to_an_item_that_is_gone_from_the_editor_becomes_an_item()
+    {
+        var parent = new TodoRow { Text = "Parent", Children = [new TodoRow { Text = "Added child" }] };
+
+        Assert.Equal(["Added child"], Shape(TodoOutline.Merge([], [parent], new HashSet<Guid> { parent.Id })));
     }
 
     [Fact]

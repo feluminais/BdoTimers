@@ -51,12 +51,30 @@ public static class TodoOutline
         return result;
     }
 
-    /// <summary>Take fresh completion flags from storage without replacing unfinished editor structure.</summary>
-    public static List<TodoOutlineRow> MergeChecks(IReadOnlyList<TodoOutlineRow> staged, IReadOnlyList<TodoRow> stored)
+    /// <summary>
+    /// The editor's rows with what changed in storage since: completion flags, and rows added there, such as by an agent.
+    /// The editor's own structure and text stay. <paramref name="known"/> are the stored rows the editor has already
+    /// taken in, so one of them missing from <paramref name="staged"/> was removed in the editor.
+    /// </summary>
+    public static List<TodoOutlineRow> Merge(IReadOnlyList<TodoOutlineRow> staged, IReadOnlyList<TodoRow> stored, IReadOnlySet<Guid> known)
     {
-        var checks = Flatten(stored).ToDictionary(row => row.Id, row => row.Done);
-        return staged.Select(row => checks.TryGetValue(row.Id, out var done)
+        var fresh = Flatten(stored);
+        var checks = fresh.ToDictionary(row => row.Id, row => row.Done);
+        var merged = staged.Select(row => checks.TryGetValue(row.Id, out var done)
             ? row with { Done = done } : row).ToList();
+        for (var i = 0; i < fresh.Count; i++)
+        {
+            var added = fresh[i];
+            if (known.Contains(added.Id) || merged.Any(row => row.Id == added.Id)) continue;
+            var parent = ParentId(fresh, i) is { } id ? merged.FindIndex(row => row.Id == id && row.Level == 0) : -1;
+            if (parent < 0) merged.Add(added with { Level = 0 });
+            else
+            {
+                merged.Insert(parent + 1 + CountChildren(merged, parent), added);
+                NotDone(merged, parent);
+            }
+        }
+        return merged;
     }
 
     /// <summary>How many children the row at <paramref name="index"/> has; none for a child.</summary>

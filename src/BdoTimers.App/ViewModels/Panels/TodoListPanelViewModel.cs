@@ -15,6 +15,8 @@ public sealed partial class TodoListPanelViewModel : ObservableObject, IPanel
     readonly Guid _id;
     readonly DispatcherTimer _saveTimer = new() { Interval = TimeSpan.FromMilliseconds(300) };
     List<TodoOutlineRow> _outline = [];
+    /// <summary>The stored rows the outline has taken in, which tells a row removed here from one added elsewhere.</summary>
+    HashSet<Guid> _known = [];
     bool _loading;
     bool _saving;
     bool _nameDirty;
@@ -49,9 +51,10 @@ public sealed partial class TodoListPanelViewModel : ObservableObject, IPanel
         {
             var list = _services.Todos.Current.Lists.FirstOrDefault(l => l.Id == _id);
             if (list is null || list.Deleted) return;
-            _outline = TodoOutline.MergeChecks(_outline, list.Rows);
-            // The only outside row change while this modal panel is open is a reset. Keep unfinished rows and focus.
+            // A reset clears checks and an agent can check or add tasks. Unfinished rows and focus stay.
+            TakeIn(list.Rows);
             _loading = true;
+            ShowAddedRows();
             if (!_nameDirty) Name = list.Name;
             Enabled = list.Enabled;
             _loading = false;
@@ -70,6 +73,7 @@ public sealed partial class TodoListPanelViewModel : ObservableObject, IPanel
         InvalidName = false;
         Enabled = list.Enabled;
         _outline = TodoOutline.Flatten(list.Rows);
+        _known = Ids(_outline);
         RebuildRows();
         _loading = false;
     }
@@ -79,6 +83,17 @@ public sealed partial class TodoListPanelViewModel : ObservableObject, IPanel
         Rows.Clear();
         for (var i = 0; i < _outline.Count; i++)
             Rows.Add(new TodoEditRowViewModel(this, _outline[i], TodoOutline.CountChildren(_outline, i)));
+    }
+
+    /// <summary>Shows rows the outline took in from storage, leaving the others so the one being typed in keeps focus.</summary>
+    void ShowAddedRows()
+    {
+        for (var i = 0; i < _outline.Count; i++)
+        {
+            var children = TodoOutline.CountChildren(_outline, i);
+            if (i < Rows.Count && Rows[i].Id == _outline[i].Id) Rows[i].ChildCount = children;
+            else Rows.Insert(i, new TodoEditRowViewModel(this, _outline[i], children));
+        }
     }
 
     partial void OnNameChanged(string value)
@@ -142,11 +157,19 @@ public sealed partial class TodoListPanelViewModel : ObservableObject, IPanel
 
     void SaveRows()
     {
-        // A reset may have cleared checks while the editor was open; keep that newer completion state.
-        var current = _services.Todos.Current.Lists.First(l => l.Id == _id);
-        _outline = TodoOutline.MergeChecks(_outline, current.Rows);
+        // Storage may have changed since the last look, with its notice still queued for this thread.
+        TakeIn(_services.Todos.Current.Lists.First(l => l.Id == _id).Rows);
         _services.Todos.ReplaceRows(_id, TodoOutline.Build(_outline));
+        _known.UnionWith(Ids(_outline));
     }
+
+    void TakeIn(IReadOnlyList<TodoRow> stored)
+    {
+        _outline = TodoOutline.Merge(_outline, stored, _known);
+        _known.UnionWith(Ids(TodoOutline.Flatten(stored)));
+    }
+
+    static HashSet<Guid> Ids(IEnumerable<TodoOutlineRow> rows) => rows.Select(row => row.Id).ToHashSet();
 
     void ChangeStructure(Action<List<TodoOutlineRow>> change, Guid? focus = null)
     {
@@ -269,7 +292,8 @@ public sealed partial class TodoEditRowViewModel : ObservableObject
     public int Level { get; }
     public Thickness Indent => new(Level * 24, 0, 0, 0);
     public bool CanAddChild => Level == 0;
-    public int ChildCount { get; }
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(RemovalQuestion))] private int _childCount;
+    public string RemovalQuestion => $"Remove this row and {(ChildCount == 1 ? "1 row" : $"{ChildCount} rows")} under it?";
     [ObservableProperty] private string _text;
     /// <summary>Asked only for a row with children, which go with it.</summary>
     public Confirmation Removal { get; }
@@ -279,7 +303,7 @@ public sealed partial class TodoEditRowViewModel : ObservableObject
         _owner = owner;
         Id = row.Id;
         Level = row.Level;
-        ChildCount = childCount;
+        _childCount = childCount;
         _text = row.Text;
         Removal = new Confirmation(() => _owner.Remove(Id), hideAfter: false);
     }
