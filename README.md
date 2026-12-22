@@ -84,7 +84,7 @@ Windows window; the app does not read game memory, inject code or send keyboard 
 
 ## MCP server
 
-BDO Timers includes an [MCP](https://modelcontextprotocol.io) server, so an AI assistant such as Claude can answer
+The next release adds an [MCP](https://modelcontextprotocol.io) server, so an AI assistant such as Claude can answer
 "what spawns next?", start a countdown, tick a to-do or pause alerts while you play. It is off by default: switch on
 **Settings → General → Agent access**, then **Copy MCP command** and run it in a terminal (Claude Code), or point any
 MCP client at `BdoTimers.Mcp.exe` in the app's folder. The app has to be running.
