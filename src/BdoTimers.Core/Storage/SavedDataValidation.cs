@@ -47,7 +47,7 @@ internal static class SavedDataValidation
         FileName(settings.Overlay.BackgroundImage);
         Schedule(settings.DailyTodoReset);
         Schedule(settings.WeeklyTodoReset);
-        Require(settings.Calendar is not null);
+        Require(settings.Calendar is not null && settings.Today is not null);
     }
 
     static void Overlay(OverlaySettings overlay)
