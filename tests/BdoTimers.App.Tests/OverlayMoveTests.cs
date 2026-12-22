@@ -137,9 +137,38 @@ public class OverlayMoveTests
         finally { window.Close(); }
     });
 
-    static OverlayWindow Create(Func<bool> held, Func<IntPtr, (WindowRect Bounds, double X, double Y)?>? readPointer = null) =>
+    [Fact]
+    public void The_overlay_leaves_a_screen_that_goes_away_and_returns_to_its_spot_with_it() => WpfTest.Run(() =>
+    {
+        WindowRect main = new(0, 0, 1000, 700), side = new(1000, 0, 1000, 700);
+        IReadOnlyList<WindowRect> screens = [main, side];
+        var window = Create(() => false, workAreas: () => screens);
+        try
+        {
+            window.Left = 1300;
+            window.Top = 200;
+            window.Show();
+            Pump();
+            var chosen = (window.Left, window.Top);
+
+            screens = [main];
+            window.QueueScreenCheck();
+            Pump();
+            Assert.True(window.Left < chosen.Left);
+
+            screens = [main, side];
+            window.QueueScreenCheck();
+            Pump();
+            Assert.Equal(chosen.Left, window.Left, 1);
+            Assert.Equal(chosen.Top, window.Top, 1);
+        }
+        finally { window.Close(); }
+    });
+
+    static OverlayWindow Create(Func<bool> held, Func<IntPtr, (WindowRect Bounds, double X, double Y)?>? readPointer = null,
+        Func<IReadOnlyList<WindowRect>>? workAreas = null) =>
         new(new OverlayViewModel(new ArtLibrary(System.IO.Path.GetTempPath())) { Clock = "12:00", HasClocks = true },
-            readPointer ?? (_ => null), _ => held());
+            readPointer ?? (_ => null), _ => held(), workAreas);
 
     static void Pump()
     {

@@ -13,6 +13,14 @@ public partial class OverlayWindow : Window
     bool _clickThrough = true;
     HwndSource? _source;
     bool _screenCheckPending;
+    readonly Func<IReadOnlyList<WindowRect>> _workAreas;
+    /// <summary>The spot the player chose, in screen pixels. The overlay is fitted to the screens from here, so it comes
+    /// back when a monitor does.</summary>
+    Point? _home;
+    /// <summary>The saved spot while no screen holds it.</summary>
+    Point? _awaited;
+    bool _dragging;
+    DispatcherTimer? _settleCheck;
     readonly DispatcherTimer _mouseCheck = new(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(75) };
     readonly Func<IntPtr, (WindowRect Bounds, double X, double Y)?> _readPointer;
     readonly Func<Hotkey, bool> _isHeld;
@@ -27,8 +35,9 @@ public partial class OverlayWindow : Window
     public OverlayWindow(OverlayViewModel model) : this(model, ReadPointer) { }
 
     internal OverlayWindow(OverlayViewModel model, Func<IntPtr, (WindowRect Bounds, double X, double Y)?> readPointer,
-        Func<Hotkey, bool>? isHeld = null)
+        Func<Hotkey, bool>? isHeld = null, Func<IReadOnlyList<WindowRect>>? workAreas = null)
     {
+        _workAreas = workAreas ?? VirtualScreen.InPixels;
         _readPointer = readPointer;
         _isHeld = isHeld ?? HeldNow;
         InitializeComponent();
@@ -55,7 +64,11 @@ public partial class OverlayWindow : Window
         MouseLeftButtonDown += (_, e) =>
         {
             if ((_clickThrough && !_moving) || e.ButtonState != MouseButtonState.Pressed) return;
-            DragMove();
+            _dragging = true;
+            try { DragMove(); }
+            finally { _dragging = false; }
+            _awaited = null;
+            _home = InPixels(Left, Top);
             Dropped?.Invoke();
         };
     }
@@ -67,25 +80,62 @@ public partial class OverlayWindow : Window
 
     IntPtr ScreenMessages(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        if (message is 0x007E or 0x001A) QueueScreenCheck(); // Display or work-area changes.
+        if (message is 0x007E or 0x001A) // Display or work-area changes.
+        {
+            QueueScreenCheck();
+            QueueSettleCheck();
+        }
         return IntPtr.Zero;
     }
 
-    void QueueScreenCheck()
+    /// <summary>Checks again once Windows has rearranged its windows, which can come after it reports the change.</summary>
+    void QueueSettleCheck()
+    {
+        _settleCheck ??= new DispatcherTimer(TimeSpan.FromMilliseconds(WindowPlacementMemory.SettleMilliseconds),
+            DispatcherPriority.Background, (_, _) => { _settleCheck!.Stop(); QueueScreenCheck(); }, Dispatcher);
+        _settleCheck.Stop();
+        _settleCheck.Start();
+    }
+
+    internal void QueueScreenCheck()
     {
         if (_screenCheckPending) return;
         _screenCheckPending = true;
         Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
         {
             _screenCheckPending = false;
-            if (_source is not null) KeepOnScreen();
+            if (_source is null) return;
+            if (_awaited is { } spot && IsOnScreen(spot)) MoveTo(spot);
+            KeepOnScreen();
         });
     }
+
+    /// <summary>Puts the overlay at its saved spot, or at the top right of the primary screen until a screen holds that spot.</summary>
+    public void Place(Point? saved)
+    {
+        if (saved is { } spot && IsOnScreen(spot)) MoveTo(spot);
+        else
+        {
+            MoveTo(new Point(SystemParameters.WorkArea.Right - 300, SystemParameters.WorkArea.Top + 40));
+            _awaited = saved;
+        }
+    }
+
+    void MoveTo(Point spot)
+    {
+        _awaited = null;
+        _home = null;
+        Left = spot.X;
+        Top = spot.Y;
+    }
+
+    static bool IsOnScreen(Point spot) => VirtualScreen.Contains(new Point(spot.X + 20, spot.Y + 20));
 
     protected override void OnClosed(EventArgs e)
     {
         _mouseCheck.Stop();
         _moveCheck.Stop();
+        _settleCheck?.Stop();
         _mouseCheck.Tick -= OnMouseCheck;
         _source?.RemoveHook(ScreenMessages);
         _source = null;
@@ -95,12 +145,21 @@ public partial class OverlayWindow : Window
     /// <summary>Layouts and scale can grow past the screen edge; keep the measured window on its monitor.</summary>
     void KeepOnScreen()
     {
-        var bounds = new WindowRect(Left, Top, ActualWidth, ActualHeight);
-        if (new WindowInteropHelper(this).Handle == IntPtr.Zero || !bounds.IsValid) return;
-        var placed = WindowGeometry.Clamp(bounds, VirtualScreen.WorkAreas(this));
-        Left = placed.Left;
-        Top = placed.Top;
+        if (_dragging || new WindowInteropHelper(this).Handle == IntPtr.Zero || !double.IsFinite(Left) || !double.IsFinite(Top)) return;
+        var home = _home ??= InPixels(Left, Top);
+        var size = InPixels(ActualWidth, ActualHeight);
+        var bounds = new WindowRect(home.X, home.Y, size.X, size.Y);
+        var areas = _workAreas();
+        if (!bounds.IsValid || areas.Count == 0) return;
+        var placed = WindowGeometry.Clamp(bounds, areas);
+        var scale = Scale;
+        Left = placed.Left / scale;
+        Top = placed.Top / scale;
     }
+
+    double Scale => NativeMethods.GetDpiForWindow(new WindowInteropHelper(this).Handle) is > 0 and var dpi ? dpi / 96.0 : 1;
+
+    Point InPixels(double x, double y) => new(x * Scale, y * Scale);
 
     /// <summary>
     /// A borderless game window can climb above other topmost windows. Raises the overlay again only when another app's

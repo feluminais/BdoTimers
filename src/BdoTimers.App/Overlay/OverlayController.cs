@@ -86,6 +86,7 @@ public sealed class OverlayController(AppServices services) : IDisposable
         catch (Exception ex)
         {
             Log.Error("Hotkey action failed", ex);
+            services.Health.Failed(ex is StateSaveException ? "Saving" : "App", ex);
         }
         Update(now);
     }
@@ -126,26 +127,17 @@ public sealed class OverlayController(AppServices services) : IDisposable
     {
         if (_window is not null) return _window;
         var s = services.Settings.Current;
-        var (left, top) = Placement(s.OverlayLeft, s.OverlayTop);
-        _window = new OverlayWindow(new OverlayViewModel(services.Art)) { Left = left, Top = top };
+        _window = new OverlayWindow(new OverlayViewModel(services.Art));
+        _window.Place(s.OverlayLeft is { } left && s.OverlayTop is { } top ? new Point(left, top) : null);
         _window.Dropped += SavePosition;
         return _window;
-    }
-
-    /// <summary>The saved spot, unless it's no longer on a screen (a monitor was unplugged, say); then the top right of
-    /// the primary screen.</summary>
-    static (double Left, double Top) Placement(double? left, double? top)
-    {
-        return left is { } l && top is { } t && VirtualScreen.Contains(new Point(l + 20, t + 20))
-            ? (l, t)
-            : (SystemParameters.WorkArea.Right - 300, SystemParameters.WorkArea.Top + 40);
     }
 
     void SavePosition()
     {
         if (_window is not { } window) return;
         try { services.Settings.Update(s => s with { OverlayLeft = window.Left, OverlayTop = window.Top }); }
-        catch (StateSaveException ex) { Log.Error("Couldn't save the overlay position", ex); }
+        catch (StateSaveException ex) { Log.Error("Couldn't save the overlay position", ex); services.Health.Failed("Saving", ex); }
     }
 
     public void Dispose()
