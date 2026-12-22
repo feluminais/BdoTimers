@@ -10,9 +10,9 @@ Automated checks: `dotnet test tests/BdoTimers.Core.Tests`, `dotnet build src/Bd
 installer. The WPF tests use actual controls on an STA dispatcher for panel focus, keyboard navigation, command
 bindings and automation names. Release packaging and signing: [releasing.md](releasing.md).
 1. [ ] First launch: the window opens on Today, with the next spawn, Coming up and the daily and weekly tasks in local time; Schedule
-   shows this week's grid; a "priority notifications" toast appears once.
+   opens on this month's Calendar; a "priority notifications" toast appears once.
 2. [ ] Settings (gear) → Test alert → Send: the alert sound, spoken "Test boss in 5 minutes", urgent toast.
-3. [ ] Time Tracking → New tracker → Countdown: set Duration 0:02 and alerts "1, At spawn"; press the round play button on its card → alert
+3. [ ] Time Tracking → New tracker → Countdown: set Duration 0:02 and alerts "1, On time"; press the round play button on its card → alert
    at 1:00 and at 0:00, then it shows Ready again.
 4. [ ] Start BDO fullscreen, repeat step 3: sound + speech play; toast breaks through.
 5. [ ] Settings → Overlay: the overlay shows as a framed preview; drag it, close Settings; restart the app, open Settings →
@@ -35,9 +35,10 @@ bindings and automation names. Release packaging and signing: [releasing.md](rel
    still applies while the keys are held: Fade keeps it faint under the pointer, Hide leaves nothing to grab, so use the
    preview in Settings → Overlay then. The new place survives a restart. Clear the field and the keys do nothing; set Alt alone, or
    Ctrl+Alt+D, and those keys do it.
-7. [ ] Schedule → Bosses: right-click a future boss in the grid → Skip this spawn: struck through, no alert for it; Unskip
-   restores it. On Today, Skip on the hero (on hover, or right-click) skips every boss of the next spawn at once; the
-   hero shows them struck through and "Skipped", and Unskip brings them back.
+7. [ ] Schedule → Bosses: hover a future boss in the grid, or Tab to it, and press the Skip button at its right end: struck
+   through, no alert for it; Unskip in the same place restores it. A past spawn has no Skip button. On Today, Skip on the
+   hero (on hover) skips every boss of the next spawn at once; the hero shows them struck through and "Skipped", and
+   Unskip brings them back.
 8. [ ] Schedule → Following → switch a boss off: its row dims and says "Alerts off", the boss dims in the grid and leaves
    Today's hero and Coming up; switch it on again. Click its name: its panel opens.
 9. [ ] Bell (top bar) or tray → Pause alerts for 1 hour: the bell turns amber and "Alerts paused" with Resume shows in the
@@ -155,7 +156,7 @@ bindings and automation names. Release packaging and signing: [releasing.md](rel
     at its first instance. Check the [source notes](boss-region-sources.md) for separate maintenance exceptions.
 43. [ ] Time Tracking → New tracker → One-time event: name it, set a date/time a few minutes ahead and choose its zone by typing
     a city ("kyiv") on the open and the closed list; Backspace edits the search and Escape on the open list restores
-    the earlier zone. Set own leads to 1 minute and At spawn, enable all channels and pin the overlay. Verify the timer
+    the earlier zone. Set own leads to 1 minute and On time, enable all channels and pin the overlay. Verify the timer
     counts down, sound, urgent toast and speech arrive at each lead, and the event appears once in List, Card and Bar.
     Turn Custom timers off: its Overlay alert still pops up within its configured window. After the occurrence, its
     tile stays Finished, it leaves the overlay, and no alerts repeat. Restart and confirm it remains Finished.
@@ -170,7 +171,7 @@ bindings and automation names. Release packaging and signing: [releasing.md](rel
     boundary occurrences alert, then the tile says Expired and subsequent weeks produce nothing. Clear either date
     and confirm the remaining limit works; clear both and confirm unlimited recurrence returns.
 47. [ ] Enter an end date before the start, an impossible date (2026-02-30), and invalid time: concise errors appear and
-    Done is disabled; correct them and Done returns. Close/reopen with invalid input: the last valid saved values
+    Save is disabled; correct them and Save returns. Close/reopen with invalid input: the last valid saved values
     remain. Restart and export/restore timers with both limits: dates, slots, zone, channels and leads stay saved.
 48. [ ] In disposable data, compare one-time and single-day weekly schedules at Europe/Berlin 2026-03-29 02:30 and
     2026-10-25 02:30: the spring occurrence is 01:30 UTC and the autumn occurrence is 00:30 UTC, firing once.
@@ -206,7 +207,8 @@ bindings and automation names. Release packaging and signing: [releasing.md](rel
     its caption and taskbar clear. Move across mixed-DPI screens, change display scale/resolution/taskbar position
     while running, unplug/reconnect the saved monitor (also while hidden to tray), then show the app. Maximize/restore,
     title double-click, Win+arrows and Windows 11 maximize-hover Snap remain usable. Overlay preview and List/Card/Bar
-    stay on their monitor and preserve click-through behavior after scale or monitor changes.
+    stay on their monitor and preserve click-through behavior after scale or monitor changes. Unplug the overlay's
+    monitor: it moves to one that is left. Plug it back in: the overlay returns to its spot, also after a restart in between.
     Turn the monitors off until Windows drops them, then on again: the window returns to the size and place it had,
     also after Quit and restart while they were off. Win+arrow snap the window, then change display scale and back: it
     keeps the snapped placement. Each corner resizes from about a fingertip along both of its sides, the top-right one
@@ -226,14 +228,17 @@ bindings and automation names. Release packaging and signing: [releasing.md](rel
 55. [ ] Undo: delete a timer/list and reset a running/paused timer; the strip announces the action and Undo restores
     its state, order and hotkey. Check keyboard Ctrl+Z outside text fields, Dismiss, expiry and a newer undoable action.
     Keep a text edit's native Ctrl+Z, try undo after another state change and after a disk-write failure, and restart:
-    no stale undo action or duplicate object returns. Destructive restore/reset still use their needed confirmation.
+    no stale undo action or duplicate object returns. In Settings → Bosses, reset the
+    alert settings, then the bosses: Undo after each brings back the edited alerts, times, bosses and skipped spawns.
+    Destructive restore/reset still use their needed confirmation.
 56. [ ] Install lifecycle with a disposable installation: signed setup verifies with Authenticode, first install and
     in-place upgrade preserve data/location, repair works, and uninstall/reinstall follow step 28. Test a path with
     spaces, launch-at-finish, running-app upgrade and offline use after installation. Start, timers, to-do and alerts
     work offline; updates fail concisely as in step 34. Local unsigned artifacts must be explicitly built with
-    `pwsh scripts/publish.ps1 -AllowUnsigned` and are not a signed release.
+    `pwsh scripts/publish.ps1 -AllowUnsigned` and are not a signed release. Install to a folder of your choice, then run a
+    newer setup: it offers that folder, updates the copy there and keeps its Data.
 57. [ ] Mouse wheel over the Week grid, Coming up, Time Tracking, both To-do lists and each tall panel (Settings, boss, timer,
-    to-do list) scrolls that list; the Schedule header, list headings and each panel's header and Done stay in place.
+    to-do list) scrolls that list; the Schedule header, list headings and each panel's header and Save stay in place.
     Shrink the window to its minimum with the largest Text size: only then does the screen or panel scroll as a whole.
     Clicking anywhere in the dimmed area (beside, above or below a panel, near or far from it) closes it; clicking
     inside the panel, on its scroll bar, or in a list or calendar dropping out past its edge does not.
@@ -260,8 +265,8 @@ bindings and automation names. Release packaging and signing: [releasing.md](rel
     background and outline off, drag the clock section and card body; both move the overlay together.
 63. [ ] Edit Volume, speech speed, overlay size and either opacity, then immediately change another setting, preview an
     alert or close the panel. Every slider keeps its edit and previews use the new values. Type a timer name, duration
-    or custom voice line and immediately press Done or Escape: reopening shows the final valid value. Blank names,
-    invalid durations, duplicate/invalid weekly times and blank voice lines disable Done; fixing them enables it.
+    or custom voice line and immediately press Save: reopening shows the final valid value. Blank names,
+    invalid durations, duplicate/invalid weekly times and blank voice lines disable Save; fixing them enables it.
     Close/Escape with an invalid draft retains the last valid saved value. Delete a timer immediately after editing
     its duration; Undo restores the final edit. A horse run finishing during an edit closes without an error.
 64. [ ] Tray → Custom timers: hover and keyboard navigation open the submenu and every enabled timer action works.
@@ -282,8 +287,10 @@ bindings and automation names. Release packaging and signing: [releasing.md](rel
     Day cells show the day's number large and light, and under it list own weekly timers, running countdowns, events and
     the weekly reset by name (the time is the tooltip), with "+N more" past three, and "N bosses"; the day with the
     next boss spawn has a gold dot. Choose a day: its list shows every item in local
-    time, coloured as in the week grid. Click a boss or timer: its panel opens. Right-click an upcoming boss or weekly
-    timer → Skip this one: it is struck through here and in the Week grid; Unskip restores it. Turn each filter chip
+    time, coloured as in the week grid. Click a boss or timer: its panel opens. Hover an upcoming boss or weekly
+    timer and press Skip: it is struck through here and in the Bosses grid; Unskip restores it. Drag the window's edge
+    slowly from its smallest width to 1000 px: the filter chips sit beside the month or under it without flicker, and
+    the app never stalls. Turn each filter chip
     off and on; restart and confirm they are kept. New event on a future day opens a one-time event on that date; it
     is off for past days. Switch boss region: the month follows. Around 25 October, Berlin's clock change keeps
     Sunday and Monday spawns on their own days.
@@ -327,8 +334,7 @@ bindings and automation names. Release packaging and signing: [releasing.md](rel
     the triangle and the two bars sit in the middle of the circle at 100%, 125% and 150% display scale. Hovering a
     card shows Started earlier above it and, once it has been started, a square Stop below it; Tab reaches both and shows
     them. A weekly card has Skip next / Unskip next in the middle instead. Cards have no menu; the border turns gold on
-    hover and stays gold while Started earlier is open. In the week grid and on Today, right-click a boss: its name stays
-    lit while the menu is open. New tracker is the button in the header.
+    hover and stays gold while Started earlier is open. New tracker is the button in the header.
 77. [ ] Following: switch a boss off and on; the list is busy while its voice lines are made, and a failed save puts the
     switch back with a note. The name opens the boss panel; Done closes the list.
 78. [ ] To-do: an Off list is one dashed row with a switch that turns it on; a card's ⋯ (on hover) opens its editor, as the
@@ -337,16 +343,16 @@ bindings and automation names. Release packaging and signing: [releasing.md](rel
     within 1; "Previous" names the last spawn. Of bosses that spawn together the first name is above the clock over its
     picture, the others under it over the second picture. A name opens that boss. Coming
     up lists the next 24 hours under a gold rule with the time now: bosses a filled dot, timers a ring, resets a small dot;
-    bosses that spawn together are one line with a dot between their names, each name a button that opens that boss and,
-    on a right click, skips that boss's spawn; a boss with alerts off is missing, a skipped spawn is struck through, and the
+    bosses that spawn together are one line with a dot between their names, each name a button that opens that boss, with
+    Skip after it on hover; a boss with alerts off is missing, a skipped spawn is struck through, and the
     times to each update as time passes.
     Current timers shows each started or paused timer with a ring that fills, its clock and Start / Pause, and "Time Tracking ›"
     opens Time Tracking; with none running the panel is gone. Daily tasks lists the open tasks of the active daily lists (at most
     six), ticking one removes it and moves the line; Weekly tasks does the same for the weekly lists, a task with
     sub-tasks on one line saying how far along it is (ticking it ticks them all); its name or its arrow opens the
-    sub-tasks under it, each ticked there, and it stays open as they are ticked. A task's text opens nothing; the heading
-    with its count is the button, hover lights it: with one list on it opens that list's editor, with several it opens
-    To-do. The panel is gone while no weekly list is on. Either panel says "+n more ›" when tasks don't fit, and that opens To-do. Below 820 px wide the screen is one
+    sub-tasks under it, each ticked there, and it stays open as they are ticked. A task's text opens
+    To-do; the heading with its count is a button too, hover lights it: with one list on it opens that list's editor,
+    with several it opens To-do. The panel is gone while no weekly list is on. Either panel says "+n more ›" when tasks don't fit, and that opens To-do. Below 820 px wide the screen is one
     column: hero, Current timers, Coming up, Daily tasks, Weekly tasks.
 80. [ ] The top bar's next-boss chip shows on Schedule, Time Tracking and To-do (not on Today) with the next spawn's names and
     clock in the same colours as the hero, and a click goes to Today. Its names are trimmed to the room between the tabs
@@ -367,8 +373,9 @@ bindings and automation names. Release packaging and signing: [releasing.md](rel
 83. [ ] Top bar, the bell: a click opens the alerts menu under it and the bell stays lit; click the bell again and the menu
     closes and does not open again. A click elsewhere and Esc close it too. Pause alerts for 1 hour from it: the bell
     shows the slash, and the menu's Resume alerts brings it back.
-84. [ ] Time Tracking → New tracker offers Countdown, Stopwatch, Weekly and One-time event. Stopwatch opens a panel with a
-    name, a picture and Delete, and no alert settings; the card appears with Start. Start it: it counts up, the card gets
+84. [ ] Time Tracking → New tracker offers Countdown, Stopwatch, Weekly and One-time event. The panel of a new tracker, New
+    event or New boss has no Delete, and leaving it without Save adds nothing. Stopwatch opens a panel with a
+    name and a picture, and no alert settings; after Save the card appears with Start and its panel has Delete. Start it: it counts up, the card gets
     Started earlier and Stop on hover, and Today's Current timers lists it. Pause, Resume and Stop reset it like Fishing; restart
     the app while it runs and it keeps counting from the same start. With the overlay pinned and Settings → Overlay → Timers →
     Custom timers on, a running stopwatch shows under Custom timers with the time counted, and "Paused" while paused.
@@ -387,7 +394,8 @@ bindings and automation names. Release packaging and signing: [releasing.md](rel
 87. [ ] Settings → Today: Current timers, Daily tasks, Weekly tasks and Garmoth are on. Turn each off and Save: its panel leaves
     Today and the others stay (Current timers is gone anyway while no timer is running). Garmoth is dimmed while the tracker in Bosses is off. A weekly panel still needs a weekly list on.
 88. [ ] Settings: click in the Search field, then on bare space in the sheet: the field loses its caret and underline, and
-    Escape then closes the sheet. Click it again and type: it filters.
+    Escape then closes the sheet. Click it again and type: it filters. Open Bosses, scroll down and close: Settings
+    opens there again, until the app restarts.
 89. [ ] Open Settings with the mouse, close it with Escape (or Enter on Save) and leave the mouse where it is: no tooltip
     appears on the cog or on whatever the mouse is not over. Tab onto the cog afterwards: its tooltip does show.
 90. [ ] Schedule opens on Calendar, listed first; Bosses is the second tab. Calendar's day heading reads like "Wed 7 Oct".
