@@ -23,8 +23,7 @@ public class DraftPanelTests
     {
         WithServices(services =>
         {
-            foreach (var peer in services.Timers.Current.Timers)
-                services.Timers.Modify(peer.Id, t => t with { Alerts = t.Alerts with { Tts = t.Alerts.Tts with { Enabled = false } } });
+            WpfTest.WithoutVoice(services);
             var timer = services.Timers.Current.Timers.Single(t => t.Preset == BdoTimers.Core.Seed.Presets.GuildBosses);
             using var main = new MainViewModel(services);
             var panel = new CustomPanelViewModel(services, main, timer);
@@ -36,7 +35,7 @@ public class DraftPanelTests
             Assert.True(panel.ShowsWeekly);
             Assert.True(panel.HasTimeZone);
             Assert.True(services.Timers.Current.Timers.Single(t => t.Id == timer.Id).Scheduled!.Off);
-            main.FinishPanel().GetAwaiter().GetResult();
+            main.FinishPanel();
             var saved = services.Timers.Current.Timers.Single(t => t.Id == timer.Id);
             Assert.False(saved.Scheduled!.Off);
             Assert.Equal(timer.Scheduled!.Slots, saved.Scheduled.Slots);
@@ -55,8 +54,7 @@ public class DraftPanelTests
     {
         WithServices(services =>
         {
-            foreach (var peer in services.Timers.Current.Timers)
-                services.Timers.Modify(peer.Id, t => t with { Alerts = t.Alerts with { Tts = t.Alerts.Tts with { Enabled = false } } });
+            WpfTest.WithoutVoice(services);
             services.Settings.Update(s => s with { Overlay = s.Overlay with { Bosses = new OverlayAlert { Enabled = true }.WithLead(90) } });
             var boss = services.Timers.Current.Timers.First(t => t.IsBuiltIn);
             var editor = new TimerEditor(services, boss);
@@ -129,12 +127,35 @@ public class DraftPanelTests
             panel.Name = "New title";
             var ends = services.Clock.UtcNow.AddMinutes(10);
             services.Timers.Modify(timer.Id, t => t with { Countdown = t.Countdown! with { Status = CountdownStatus.Running, EndsAtUtc = ends } });
-            main.FinishPanel().GetAwaiter().GetResult();
+            main.FinishPanel();
             Assert.Null(main.Panel);
             var saved = services.Timers.Current.Timers.Single(t => t.Id == timer.Id);
             Assert.Equal("New title", saved.Name);
             Assert.Equal(ends, saved.Countdown!.EndsAtUtc);
             Assert.Equal(CountdownStatus.Running, saved.Countdown.Status);
+        });
+    });
+
+    [Fact]
+    public void SavesDontWaitForVoiceLinesOrNeedTheVoiceFiles() => WpfTest.Run(() =>
+    {
+        WithServices(services =>
+        {
+            Assert.Contains(services.Timers.Current.Timers, t => t.Alerts.Tts.Enabled);
+            using var main = new MainViewModel(services);
+            var settings = new SettingsPanelViewModel(services) { SpeechRate = 3 };
+            main.OpenPanel(settings);
+            main.FinishPanel();
+            Assert.Null(main.Panel);
+            Assert.Equal(3, services.Settings.Current.TtsRate);
+
+            var boss = services.Timers.Current.Timers.First(t => t.IsBuiltIn);
+            var panel = new BossPanelViewModel(services, main, boss);
+            main.OpenPanel(panel);
+            panel.Alerts.VoiceLine = "[name] soon";
+            main.FinishPanel();
+            Assert.Null(main.Panel);
+            Assert.Equal("{name} soon", services.Timers.Current.Timers.Single(t => t.Id == boss.Id).Alerts.Tts.Template);
         });
     });
 
@@ -196,7 +217,7 @@ public class DraftPanelTests
             panel.DurationText = "0:02";
             var started = services.Clock.UtcNow;
             services.Timers.Modify(timer.Id, t => t with { Countdown = BdoTimers.Core.Scheduling.CountdownOps.Start(t.Countdown!, started) });
-            main.FinishPanel().GetAwaiter().GetResult();
+            main.FinishPanel();
             var saved = services.Timers.Current.Timers.Single(t => t.Id == timer.Id);
             Assert.Equal(started + TimeSpan.FromMinutes(2), saved.Countdown!.EndsAtUtc);
         });
@@ -367,8 +388,7 @@ public class DraftPanelTests
     {
         WithServices(services =>
         {
-            foreach (var timer in services.Timers.Current.Timers)
-                services.Timers.Modify(timer.Id, t => t with { Alerts = t.Alerts with { Tts = t.Alerts.Tts with { Enabled = false } } });
+            WpfTest.WithoutVoice(services);
             using var main = new MainViewModel(services);
             var panel = new SettingsPanelViewModel(services);
             Assert.False(panel.GarmothTracker);
@@ -378,7 +398,7 @@ public class DraftPanelTests
             Assert.True(panel.HasChanges);
             Assert.False(services.Settings.Current.GarmothTracker);
             main.OpenPanel(panel);
-            main.FinishPanel().GetAwaiter().GetResult();
+            main.FinishPanel();
 
             Assert.True(services.Settings.Current.GarmothTracker);
             Assert.True(services.Timers.Current.Garmoth.ResetUtc > services.Clock.UtcNow);
@@ -389,7 +409,7 @@ public class DraftPanelTests
             Assert.True(panel.GarmothTracker);
             panel.GarmothTracker = false;
             main.OpenPanel(panel);
-            main.FinishPanel().GetAwaiter().GetResult();
+            main.FinishPanel();
 
             Assert.False(services.Settings.Current.GarmothTracker);
             Assert.Equal(new GarmothWeek(), services.Timers.Current.Garmoth);
@@ -401,8 +421,7 @@ public class DraftPanelTests
     {
         WithServices(services =>
         {
-            foreach (var timer in services.Timers.Current.Timers)
-                services.Timers.Modify(timer.Id, t => t with { Alerts = t.Alerts with { Tts = t.Alerts.Tts with { Enabled = false } } });
+            WpfTest.WithoutVoice(services);
             using var main = new MainViewModel(services);
             var panel = new SettingsPanelViewModel(services);
             main.OpenPanel(panel);
@@ -410,14 +429,14 @@ public class DraftPanelTests
 
             panel.DstMaintenanceText = "2026-07-16";
             Assert.Equal("No clock change near this date", panel.DstMaintenanceError);
-            main.FinishPanel().GetAwaiter().GetResult();
+            main.FinishPanel();
             Assert.True(main.IsOpen(panel));
 
             panel.DstMaintenanceText = "2026-10-29";
             Assert.Null(panel.DstMaintenanceError);
             Assert.True(panel.HasChanges);
             Assert.Null(BossRegions.State(services.Timers.Current).DstMaintenance);
-            main.FinishPanel().GetAwaiter().GetResult();
+            main.FinishPanel();
 
             Assert.Equal(new DateOnly(2026, 10, 29), BossRegions.State(services.Timers.Current).DstMaintenance);
         });
@@ -428,8 +447,7 @@ public class DraftPanelTests
     {
         WithServices(services =>
         {
-            foreach (var timer in services.Timers.Current.Timers)
-                services.Timers.Modify(timer.Id, t => t with { Alerts = t.Alerts with { Tts = t.Alerts.Tts with { Enabled = false } } });
+            WpfTest.WithoutVoice(services);
             using var main = new MainViewModel(services);
             var panel = new SettingsPanelViewModel(services);
             main.OpenPanel(panel);
@@ -446,7 +464,7 @@ public class DraftPanelTests
             panel.CloseToTray = !panel.CloseToTray;
             panel.Overlay.Scale = 1.8;
             Assert.True(panel.HasChanges);
-            main.FinishPanel().GetAwaiter().GetResult();
+            main.FinishPanel();
 
             Assert.Equal(1.8, services.Settings.Current.Overlay.Scale);
             Assert.Equal(panel.CloseToTray, services.Settings.Current.CloseToTray);
@@ -476,12 +494,11 @@ public class DraftPanelTests
                 main.DiscardChangesCommand.Execute(null);
                 Assert.Same(original, overlay.Foreground);
 
-                foreach (var timer in services.Timers.Current.Timers)
-                    services.Timers.Modify(timer.Id, t => t with { Alerts = t.Alerts with { Tts = t.Alerts.Tts with { Enabled = false } } });
+                WpfTest.WithoutVoice(services);
                 panel = new SettingsPanelViewModel(services);
                 main.OpenPanel(panel);
                 panel.SelectedTheme = panel.Themes.Single(choice => Equals(choice.Value, "dracula"));
-                main.FinishPanel().GetAwaiter().GetResult();
+                main.FinishPanel();
                 Assert.Equal("dracula", services.Settings.Current.ThemeId);
                 Assert.Equal(preview, ((SolidColorBrush)overlay.Foreground).Color);
                 services.Settings.Update(s => s with { ThemeId = "missing-theme" });
@@ -495,9 +512,7 @@ public class DraftPanelTests
     {
         WithServices(services =>
         {
-            // Saving waits for voice lines, which would wait on this thread.
-            foreach (var peer in services.Timers.Current.Timers)
-                services.Timers.Modify(peer.Id, t => t with { Alerts = t.Alerts with { Tts = t.Alerts.Tts with { Enabled = false } } });
+            WpfTest.WithoutVoice(services);
             var boss = services.Timers.Current.Timers.First(t => t.IsBuiltIn && t.Name == "Garmoth");
             using var main = new MainViewModel(services);
             var panel = new BossPanelViewModel(services, main, boss);
@@ -513,7 +528,7 @@ public class DraftPanelTests
             Assert.True(placement.IsMoved);
             Assert.Equal(new Point(1, 0), panel.Images[0].Focus);
             Assert.True(panel.Images[0].MayZoom);
-            main.FinishPanel().GetAwaiter().GetResult();
+            main.FinishPanel();
             var saved = services.Timers.Current.Timers.Single(t => t.Id == boss.Id);
             Assert.Equal(new PicturePoint(1, 0), saved.ImageFocus);
 
@@ -522,7 +537,7 @@ public class DraftPanelTests
             panel.Placement.ResetCommand.Execute(null);
             Assert.False(panel.Placement.IsMoved);
             Assert.Equal(head, panel.Placement.Point);
-            main.FinishPanel().GetAwaiter().GetResult();
+            main.FinishPanel();
             Assert.Null(services.Timers.Current.Timers.Single(t => t.Id == boss.Id).ImageFocus);
         });
     });
@@ -551,6 +566,6 @@ public class DraftPanelTests
     sealed class DirtyPanel : IDraftPanel
     {
         public bool HasChanges => true;
-        public Task SaveAsync() => Task.CompletedTask;
+        public void Save() { }
     }
 }

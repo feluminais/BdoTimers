@@ -15,6 +15,7 @@ using BdoTimers.Core.Scheduling;
 using BdoTimers.Core.Seed;
 using BdoTimers.Core.Sounds;
 using BdoTimers.Core.Storage;
+using BdoTimers.Core.Text;
 using BdoTimers.Core.Updates;
 using Microsoft.Win32;
 
@@ -31,6 +32,7 @@ public sealed class AppServices : IDisposable
     readonly AlertDispatcher _alerts;
     readonly IReadOnlyDictionary<string, BossSeed> _seeds;
     readonly string _dataDir;
+    readonly object _voiceLines = new();
     MainWindow? _main;
     MainViewModel? _mainViewModel;
     readonly CancellationTokenSource _updateShutdown = new();
@@ -288,6 +290,25 @@ public sealed class AppServices : IDisposable
             _toast.ShowInfo("Horse registrations", $"{Formats.HorseRegistrations(TimerStore.MaxHorseRegistrations)}.");
         return result;
     }
+
+    /// <summary>
+    /// Makes the voice lines the saved timers speak, in the background, so a save never waits for them. A line that isn't
+    /// ready when its alert is due is made then.
+    /// </summary>
+    public void PrepareVoiceLines() => Task.Run(() =>
+    {
+        // One at a time, each reading the state inside, so the last of several saves leaves its own lines waiting.
+        lock (_voiceLines)
+        {
+            try
+            {
+                var (data, settings) = (Timers.Current, Settings.Current);
+                var lines = SpeechLines.ForTimers(data.Timers.Where(t => BossRegions.IsEligible(data, t)), settings.DefaultLeadTimesMinutes, Clock);
+                Tts.PrepareSaved(lines, settings.TtsVoice, settings.TtsRate);
+            }
+            catch (Exception ex) { Log.Error("Couldn't prepare voice lines", ex); Health.Failed("Voice", ex); }
+        }
+    });
 
     public void ExportBackup(string destination, string appVersion) => BackupArchive.Export(_dataDir, destination,
         new(Settings.Current, Timers.Current, Todos.Current), Clock, appVersion);

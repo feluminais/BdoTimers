@@ -308,11 +308,11 @@ bindings and automation names. Release packaging and signing: [releasing.md](rel
     it appears at that occurrence's window, including after restart. Skip it or turn Alerts off: no pop-up. Check
     EU's 25 October and NA's 1 November clock changes separately; scheduled times remain in their own server clock.
     War of the Roses without a custom picture shows the placeholder and adds no missing-picture errors to the log.
-73. [ ] Edit a timer's name or voice line. Generate prepares all selected alert times and the spawn line; Save waits
-    with a loading animation, then keeps the edits. Reopen and Save unchanged wording: saved audio is reused. Leave
-    by clicking outside, Escape, the close button or closing the window: Keep editing retains the draft; Discard
-    keeps the saved timer. Change voice or speed in Settings and Save; alerts use the new audio. A failed generation
-    leaves the draft open for retry. Start a countdown by hotkey while its editor is open, edit its duration and Save:
+73. [ ] Edit a timer's name or voice line. Generate prepares all selected alert times and the spawn line; Save closes
+    the panel at once and makes the lines in the background. Reopen and Save unchanged wording: saved audio is reused.
+    Leave by clicking outside, Escape, the close button or closing the window: Keep editing retains the draft; Discard
+    keeps the saved timer. Change voice or speed in Settings and Save: the sheet closes at once, the app can be quit
+    while the new lines are made, and alerts use the new audio. Start a countdown by hotkey while its editor is open, edit its duration and Save:
     its end follows the new duration without restarting it. On a fresh install, default boss and preset lines play
     from the bundled files. Saved custom lines still work after more than 30 days without use.
 

@@ -125,14 +125,13 @@ public sealed partial class MainViewModel : ObservableObject, IPanelHost, IDispo
     public void CompletePanelEdits() => CompletingPanelEdits?.Invoke();
 
     [RelayCommand]
-    public async Task FinishPanel()
+    public void FinishPanel()
     {
-        if (Saving.IsBusy || Panel is IDraftPanel { IsBusy: true } || AskingDiscard) return;
+        if (AskingDiscard) return;
         CompletePanelEdits();
         if (Panel is IPanel { CanFinish: false }) return;
-        var panel = Panel;
-        if (panel is IDraftPanel draft && !await Saving.RunAsync(draft.SaveAsync)) return;
-        if (ReferenceEquals(panel, Panel)) ClosePanelNow();
+        if (Panel is IDraftPanel draft && !Saving.Run(draft.Save)) return;
+        ClosePanelNow();
     }
 
     [RelayCommand]
@@ -144,7 +143,6 @@ public sealed partial class MainViewModel : ObservableObject, IPanelHost, IDispo
     public bool RequestLeave(Action leave, Action? cancel = null, bool runImmediately = true)
     {
         if (AskingDiscard) { cancel?.Invoke(); return false; }
-        if (Saving.IsBusy || Panel is IDraftPanel { IsBusy: true }) { cancel?.Invoke(); return false; }
         CompletePanelEdits();
         if (Panel is IDraftPanel draft && (draft.HasChanges || !draft.CanFinish))
         {

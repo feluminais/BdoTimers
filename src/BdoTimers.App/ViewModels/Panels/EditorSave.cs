@@ -3,23 +3,20 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace BdoTimers.App.ViewModels.Panels;
 
+/// <summary>Runs an editor's save and keeps the message to show when it fails, so the editor can stay open for a retry.</summary>
 public sealed partial class EditorSave : ObservableObject
 {
-    [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private string? _error;
 
-    public async Task<bool> RunAsync(Func<Task> save)
+    public bool Run(Action save)
     {
-        if (IsBusy) return false;
-        IsBusy = true;
         Error = null;
-        try { await save(); return true; }
+        try { save(); return true; }
         catch (Exception ex)
         {
             Log.Error("Couldn't save editor changes", ex);
             Error = "Couldn't save changes. Try again.";
             return false;
         }
-        finally { IsBusy = false; }
     }
 }

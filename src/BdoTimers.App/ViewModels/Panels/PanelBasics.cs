@@ -29,8 +29,7 @@ public interface IPanel
 public interface IDraftPanel : IPanel
 {
     bool HasChanges { get; }
-    bool IsBusy => false;
-    Task SaveAsync();
+    void Save();
 }
 
 /// <summary>An option in a <see cref="Controls.CycleSelector"/>; records compare by value so fresh instances still match.</summary>

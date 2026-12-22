@@ -280,15 +280,9 @@ public sealed partial class SettingsPanelViewModel : ObservableObject, IDraftPan
     public bool CanFinish => !DailyTodoReset.InvalidTime && !WeeklyTodoReset.InvalidTime && !DstMaintenanceInvalid;
     public PanelPresentation Presentation => PanelPresentation.Sheet;
 
-    public async Task SaveAsync()
+    public void Save()
     {
         var region = (string)Region.Value!;
-        var data = _services.Timers.Current;
-        var seeded = SeedService.ApplyIfNeeded(data, SeedService.LoadEmbedded(region), new AlertConfig(), region);
-        var enabled = seeded.Timers.Where(t => !t.IsBuiltIn || BossRegions.RegionOf(t) == region)
-            .Select(t => t.Preset == Presets.WarOfTheRoses && Presets.IsDefaultWarOfTheRoses(t.Scheduled, data.SelectedBossRegion)
-                ? t with { Scheduled = Presets.WarOfTheRosesSchedule(region) } : t);
-        await _services.Tts.GenerateLinesAsync(SpeechLines.ForTimers(enabled, Current.DefaultLeadTimesMinutes, _services.Clock), Current.TtsVoice, Current.TtsRate);
         var previous = _services.Settings.Current;
         var next = _draft.Apply(previous);
         try
@@ -310,6 +304,7 @@ public sealed partial class SettingsPanelViewModel : ObservableObject, IDraftPan
         if (DstMaintenanceChanged && Parsing.TryParseOptionalDate(DstMaintenanceText, out var maintenance))
             _services.Timers.SetDstMaintenance(region, maintenance);
         if (!RegionSaved) _services.Timetable.SelectRegion(region);
+        _services.PrepareVoiceLines();
     }
 
     void OnSettingsChanged()

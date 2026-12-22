@@ -18,8 +18,7 @@ public sealed partial class BossPanelViewModel : ObservableObject, IDraftPanel
     readonly Guid _id;
     readonly TimerEditor _editor;
     public bool HasChanges => _editor.HasChanges;
-    public bool IsBusy => _editor.IsBusy;
-    public Task SaveAsync() => _editor.SaveAsync();
+    public void Save() => _editor.Save();
     public void OnClosed() => _editor.Close();
 
     [ObservableProperty] private bool _alertsOn;

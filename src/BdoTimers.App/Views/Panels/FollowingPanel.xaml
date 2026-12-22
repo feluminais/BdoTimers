@@ -16,22 +16,11 @@
             <Button Style="{StaticResource LinkButton}" Content="Add boss" HorizontalAlignment="Left" VerticalAlignment="Center"
                     Command="{Binding AddBossCommand}" />
         </DockPanel>
-        <StackPanel DockPanel.Dock="Bottom" Margin="22,0">
-            <ProgressBar Height="3" IsIndeterminate="{Binding Saving.IsBusy}"
-                         Visibility="{Binding Saving.IsBusy, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Saving" />
-            <TextBlock Text="{Binding Saving.Error}" Style="{StaticResource ErrorText}"
-                       Visibility="{Binding Saving.Error, Converter={StaticResource NullToCollapsed}}" />
-        </StackPanel>
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Saving.Error}" Style="{StaticResource ErrorText}" Margin="22,3,22,0"
+                   Visibility="{Binding Saving.Error, Converter={StaticResource NullToCollapsed}}" />
 
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <ItemsControl ItemsSource="{Binding Bosses}" Margin="22,0,22,8">
-                <ItemsControl.Style>
-                    <Style TargetType="ItemsControl">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding Saving.IsBusy}" Value="True"><Setter Property="IsEnabled" Value="False" /></DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </ItemsControl.Style>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <Border BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,1,0,0" Padding="0,8">

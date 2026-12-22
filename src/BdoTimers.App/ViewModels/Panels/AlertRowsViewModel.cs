@@ -64,7 +64,7 @@ public sealed partial class AlertRowsViewModel : ObservableObject
         });
         _leadsFollowDefault = a.LeadTimesMinutes is null;
         _leads = NewLeads(a.LeadTimes(DefaultLeads));
-        editor.Changed += () => { UpdateVoiceSample(); Generating = editor.IsBusy; };
+        editor.Changed += () => { UpdateVoiceSample(); Generating = editor.IsGenerating; };
     }
 
     IReadOnlyList<int> DefaultLeads => _services.Settings.Current.DefaultLeadTimesMinutes;
@@ -120,7 +120,7 @@ public sealed partial class AlertRowsViewModel : ObservableObject
     async Task GenerateVoiceLine()
     {
         GenerationError = null;
-        try { await _editor.GenerateAsync(forceVoice: true); }
+        try { await _editor.GenerateAsync(); }
         catch (Exception ex)
         {
             BdoTimers.Core.Diagnostics.Log.Error("Couldn't generate voice lines", ex);

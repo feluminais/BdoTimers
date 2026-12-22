@@ -5,14 +5,15 @@ using BdoTimers.Core.Text;
 
 namespace BdoTimers.App.ViewModels.Panels;
 
-/// <summary>Private timer settings; the scheduler continues using the saved timer until generation completes.</summary>
+/// <summary>Private timer settings; the scheduler continues using the saved timer until they are saved.</summary>
 public sealed class TimerEditor(AppServices services, TimerDef timer)
 {
     public EditDraft<TimerDef> Draft { get; } = new(timer);
     public EditDraft<AppSettings> Settings { get; } = new(services.Settings.Current);
     public TimerDef Current => Draft.Current;
     public bool HasChanges => Draft.HasChanges || Settings.HasChanges;
-    public bool IsBusy { get; private set; }
+    /// <summary>Voice lines are being generated on request; saving and closing don't wait for them.</summary>
+    public bool IsGenerating { get; private set; }
     readonly HashSet<string> _pictures = timer.ImageFile is { } image ? [image] : [];
     public event Action? Changed;
 
@@ -29,10 +30,11 @@ public sealed class TimerEditor(AppServices services, TimerDef timer)
         Changed?.Invoke();
     }
 
-    public async Task GenerateAsync(bool forceVoice = false)
+    /// <summary>Makes the draft's voice lines, even while its voice is off.</summary>
+    public async Task GenerateAsync()
     {
-        if (IsBusy) return;
-        IsBusy = true;
+        if (IsGenerating) return;
+        IsGenerating = true;
         Changed?.Invoke();
         try
         {
@@ -41,22 +43,22 @@ public sealed class TimerEditor(AppServices services, TimerDef timer)
             {
                 if (t.Id != timer.Id) return t;
                 var edited = Draft.Apply(t);
-                return forceVoice ? edited with { Enabled = true, Alerts = edited.Alerts with { Tts = edited.Alerts.Tts with { Enabled = true } } } : edited;
+                return edited with { Enabled = true, Alerts = edited.Alerts with { Tts = edited.Alerts.Tts with { Enabled = true } } };
             }).Where(t => BossRegions.IsEligible(data, t));
             // Include shared lines with this timer's peers as well as its individual lines.
             var lines = SpeechLines.ForTimers(timers, services.Settings.Current.DefaultLeadTimesMinutes, services.Clock, timer.Id);
             await services.Tts.GenerateLinesAsync(lines, services.Settings.Current.TtsVoice, services.Settings.Current.TtsRate);
         }
-        finally { IsBusy = false; Changed?.Invoke(); }
+        finally { IsGenerating = false; Changed?.Invoke(); }
     }
 
-    public async Task SaveAsync()
+    public void Save()
     {
-        await GenerateAsync();
         if (services.Timers.Current.Timers.All(t => t.Id != timer.Id))
             throw new InvalidOperationException("This timer has ended or been removed.");
         services.Timers.Modify(timer.Id, Draft.Apply);
         if (Settings.HasChanges) services.Settings.Update(Settings.Apply);
+        services.PrepareVoiceLines();
     }
 
     public void Close()

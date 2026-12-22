@@ -30,7 +30,7 @@ public class AgentAccessTests
         Assert.True(panel.HasChanges);
         Assert.False(services.Settings.Current.AgentAccess);
         main.OpenPanel(panel);
-        main.FinishPanel().GetAwaiter().GetResult();
+        main.FinishPanel();
         Assert.True(services.Settings.Current.AgentAccess);
         Assert.True(new SettingsPanelViewModel(services).AgentAccess);
     }));

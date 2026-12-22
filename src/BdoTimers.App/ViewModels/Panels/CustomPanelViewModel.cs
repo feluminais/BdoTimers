@@ -20,8 +20,7 @@ public sealed partial class CustomPanelViewModel : ObservableObject, IDraftPanel
     readonly TimerEditor _editor;
     bool _discarded;
     public bool HasChanges => !_discarded && (_editor.HasChanges || _typedDuration is not null);
-    public bool IsBusy => _editor.IsBusy;
-    public async Task SaveAsync() { CommitDuration(); await _editor.SaveAsync(); }
+    public void Save() { CommitDuration(); _editor.Save(); }
     bool _syncingDuration;
     bool _loadingSchedule;
     string _repeatError = "";

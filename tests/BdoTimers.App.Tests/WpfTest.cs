@@ -55,7 +55,7 @@ internal static class WpfTest
 
     public static void Run(Action action) => Ui.Value.Invoke(action);
 
-    /// <summary>Saving makes the timers' voice lines first, which needs the voice files; the tests may have none.</summary>
+    /// <summary>Saving makes the timers' voice lines in the background, which takes the processor from the tests that follow.</summary>
     public static void WithoutVoice(AppServices services)
     {
         foreach (var timer in services.Timers.Current.Timers)

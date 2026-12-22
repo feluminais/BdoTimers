@@ -185,18 +185,15 @@
                             <ContentControl.Style>
                                 <Style TargetType="ContentControl">
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Saving.IsBusy}" Value="True"><Setter Property="IsEnabled" Value="False" /></DataTrigger>
                                         <DataTrigger Binding="{Binding AskingDiscard}" Value="True"><Setter Property="IsEnabled" Value="False" /></DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </ContentControl.Style>
                         </ContentControl>
-                        <StackPanel Grid.Row="1" Margin="22,0,22,12">
-                            <ProgressBar Height="3" IsIndeterminate="{Binding Saving.IsBusy}"
-                                         Visibility="{Binding Saving.IsBusy, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Saving" />
+                        <Border Grid.Row="1" Margin="22,0,22,12">
                             <TextBlock Text="{Binding Saving.Error}" Style="{StaticResource ErrorText}"
                                        Visibility="{Binding Saving.Error, Converter={StaticResource NullToCollapsed}}" />
-                        </StackPanel>
+                        </Border>
                     </Grid>
                 </Border>
                 <!-- Centred in the window, over a second scrim, so it isn't missed beside a drawer -->

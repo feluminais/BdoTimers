@@ -17,7 +17,7 @@ public sealed partial class FollowingPanelViewModel : ObservableObject, IPanel
     readonly Action _changed;
 
     public ObservableCollection<FollowingRowViewModel> Bosses { get; } = [];
-    /// <summary>A switch saves through the boss panel's own path, which also makes the voice lines, so it is busy until that ends.</summary>
+    /// <summary>A switch saves through the boss panel's own path, which also makes the voice lines.</summary>
     public EditorSave Saving { get; } = new();
     [ObservableProperty] private string _summary = "";
 
@@ -93,16 +93,16 @@ public sealed partial class FollowingRowViewModel : ObservableObject
 
     partial void OnIsOnChanged(bool value)
     {
-        if (!_syncing) _ = SetAsync(value);
+        if (!_syncing) Set(value);
     }
 
-    async Task SetAsync(bool value)
+    void Set(bool value)
     {
         var boss = _services.Timers.Current.Timers.FirstOrDefault(t => t.Id == Id);
         if (boss is null || boss.Enabled == value) return;
         var editor = new TimerEditor(_services, boss);
         editor.Modify(t => t with { Enabled = value });
-        if (await _saving.RunAsync(editor.SaveAsync)) return;
+        if (_saving.Run(editor.Save)) return;
         _syncing = true;
         IsOn = !value;
         _syncing = false;

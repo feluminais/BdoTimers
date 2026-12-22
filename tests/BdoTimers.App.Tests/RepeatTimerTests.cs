@@ -52,7 +52,7 @@ public sealed class RepeatTimerTests
                 panel.EveryWeeksText = "3";
                 panel.WeekAnchorText = "2026-10-04";
                 Assert.Equal(2, services.Timers.Current.Timers.Single(t => t.Id == timer.Id).Scheduled!.EveryWeeks);
-                panel.SaveAsync().GetAwaiter().GetResult();
+                panel.Save();
                 var saved = services.Timers.Current.Timers.Single(t => t.Id == timer.Id).Scheduled!;
                 Assert.Equal(3, saved.EveryWeeks);
                 Assert.Equal(new DateOnly(2026, 10, 4), saved.WeekAnchor);
@@ -106,7 +106,7 @@ public sealed class RepeatTimerTests
                 panel.Slots.Rows[1].TimeText = "16:00";
                 WpfTest.Drain();
                 Assert.True(finish.IsEnabled);
-                panel.SaveAsync().GetAwaiter().GetResult();
+                panel.Save();
                 Assert.Equal(new TimeOnly(16, 0), services.Timers.Current.Timers.Single(t => t.Id == timer.Id).Scheduled!.Slots[1].Time);
             }
             finally { window.Close(); panel.OnClosed(); }

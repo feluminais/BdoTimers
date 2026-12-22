@@ -11,7 +11,8 @@ namespace BdoTimers.App.Alerts;
 /// Turns alert text into speech audio with a Kokoro voice. Names are respelled first (see <see cref="Pronunciation"/>).
 /// The audio is returned rather than played, so it can be generated while the alert sound plays and then go through the
 /// same playback and volume as the sounds. Generated speech is kept in <paramref name="cache"/>, as alerts repeat the
-/// same lines every week, and upcoming alerts' lines are prepared ahead (see <see cref="Prepare"/>).
+/// same lines every week, and lines are prepared ahead of the alerts that speak them (see <see cref="Prepare"/> and
+/// <see cref="PrepareSaved"/>).
 /// </summary>
 public sealed class TtsChannel(KokoroEngine kokoro, SpeechCache cache) : IDisposable
 {
@@ -20,6 +21,8 @@ public sealed class TtsChannel(KokoroEngine kokoro, SpeechCache cache) : IDispos
     readonly object _synthesis = new();
     readonly object _gate = new();
     readonly Queue<(string Key, Line Line)> _queue = new();
+    // The saved timers' lines, made once no upcoming alert's line is waiting.
+    Queue<(string Key, Line Line)> _saved = new();
     // Lines asked for ahead this session, so repeats are cheap and a line that fails isn't retried every tick.
     readonly HashSet<(string Text, string? VoiceId, int Rate)> _asked = [];
     bool _preparing;
@@ -70,15 +73,38 @@ public sealed class TtsChannel(KokoroEngine kokoro, SpeechCache cache) : IDispos
             if (fresh.Count == 0 || _disposed || !kokoro.IsAvailable) return;
             var model = kokoro.ModelIdentity;
             foreach (var line in fresh.Select(text => Line.For(text, voiceId, rate))) _queue.Enqueue((line.Key(model), line));
-            if (_preparing) return;
-            _preparing = true;
+            StartPreparing();
         }
+    }
+
+    /// <summary>
+    /// Synthesizes every line the saved timers speak, behind the lines of upcoming alerts. The lines replace those an
+    /// earlier call left waiting, which a changed voice, speed or timer may no longer need.
+    /// </summary>
+    /// <exception cref="FileNotFoundException">The voice files are missing.</exception>
+    public void PrepareSaved(IReadOnlyCollection<string> texts, string? voiceId, int rate)
+    {
+        if (texts.Count > 0 && !kokoro.IsAvailable) throw new FileNotFoundException("Voice files are missing or incomplete.");
+        var lines = texts.Select(text => Line.For(text, voiceId, rate)).Select(line => (line.Key(kokoro.ModelIdentity), line)).ToList();
+        lock (_gate)
+        {
+            if (_disposed) return;
+            _saved = new(lines);
+            if (lines.Count > 0) StartPreparing();
+        }
+    }
+
+    /// <summary>Starts the thread that works through the waiting lines unless it runs; call under the gate.</summary>
+    void StartPreparing()
+    {
+        if (_preparing) return;
+        _preparing = true;
         // Its own thread, so the low priority doesn't stick to a pool thread; one inference thread runs on it.
         new Thread(PrepareQueued) { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = "Speech preparation" }
             .Start();
     }
 
-    /// <summary>Completes only when every requested line has a readable WAV; cache write failures prevent saving edits.</summary>
+    /// <summary>Completes only when every requested line has a readable WAV.</summary>
     public Task GenerateLinesAsync(IReadOnlyCollection<string> texts, string? voiceId, int rate)
     {
         if (texts.Count == 0) return Task.CompletedTask;
@@ -129,7 +155,7 @@ public sealed class TtsChannel(KokoroEngine kokoro, SpeechCache cache) : IDispos
 
     bool HasQueued()
     {
-        lock (_gate) return _queue.Count > 0;
+        lock (_gate) return _queue.Count + _saved.Count > 0;
     }
 
     /// <summary>The next queued line; false, with preparing ended, when none is left or the channel is disposed.</summary>
@@ -137,7 +163,7 @@ public sealed class TtsChannel(KokoroEngine kokoro, SpeechCache cache) : IDispos
     {
         lock (_gate)
         {
-            if (!_disposed && _queue.TryDequeue(out next)) return true;
+            if (!_disposed && (_queue.TryDequeue(out next) || _saved.TryDequeue(out next))) return true;
             _preparing = false;
             next = default;
             return false;
@@ -182,7 +208,11 @@ public sealed class TtsChannel(KokoroEngine kokoro, SpeechCache cache) : IDispos
     public void Dispose()
     {
         _disposed = true;
-        lock (_gate) _queue.Clear();
+        lock (_gate)
+        {
+            _queue.Clear();
+            _saved.Clear();
+        }
         kokoro.Dispose();
     }
 

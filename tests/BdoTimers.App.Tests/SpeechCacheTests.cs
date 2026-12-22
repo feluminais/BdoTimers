@@ -38,6 +38,15 @@ public class SpeechCacheTests
     }
 
     [Fact]
+    public void PreparingSavedLinesWithoutTheVoiceFilesSaysSo()
+    {
+        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+        using var tts = new TtsChannel(new KokoroEngine(root), new SpeechCache(root));
+        Assert.Throws<FileNotFoundException>(() => tts.PrepareSaved(["Kzarka now"], null, 0));
+        tts.PrepareSaved([], null, 0);
+    }
+
+    [Fact]
     public void ModelIdentitySurvivesCopyingWithDifferentTimestamps()
     {
         var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
