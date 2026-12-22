@@ -42,9 +42,5 @@ public sealed partial class NewTimerPanelViewModel(AppServices services, IPanelH
         OneTime = OneTimeEvents.Create(services.Clock, TimeZoneInfo.Local.Id),
     });
 
-    void Create(TimerDef timer)
-    {
-        services.Timers.Upsert(timer);
-        host.OpenPanel(new CustomPanelViewModel(services, host, timer));
-    }
+    void Create(TimerDef timer) => host.OpenPanel(new CustomPanelViewModel(services, host, timer, isNew: true));
 }

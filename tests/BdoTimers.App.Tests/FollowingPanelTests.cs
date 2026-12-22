@@ -84,8 +84,14 @@ public class FollowingPanelTests
             Assert.IsType<BossPanelViewModel>(host.Opened);
             var before = services.Timers.Current.Timers.Count;
             panel.AddBossCommand.Execute(null);
+            var added = Assert.IsType<BossPanelViewModel>(host.Opened);
+            Assert.False(added.CanRemove);
+            Assert.False(added.HasChanges);
+            Assert.Equal(before, services.Timers.Current.Timers.Count);
+            added.Name = "Event boss";
+            added.Save();
             Assert.Equal(before + 1, services.Timers.Current.Timers.Count);
-            Assert.IsType<BossPanelViewModel>(host.Opened);
+            Assert.Single(services.Timers.Current.Timers, t => t.AddedByUser && t.Name == "Event boss");
         }
         finally { if (Directory.Exists(path)) Directory.Delete(path, true); }
     });

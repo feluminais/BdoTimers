@@ -44,17 +44,20 @@ public sealed partial class BossPanelViewModel : ObservableObject, IDraftPanel
     public bool CanFinish => !NameInvalid && ScheduleValid && Slots.IsValid && !Alerts.VoiceLineInvalid;
     public bool ScheduleValid => ScheduleError.Length == 0;
     public Func<DateTime> TodayProvider { get; }
+    public bool CanRemove { get; }
     public Confirmation Remove { get; }
     public string? RemoveTooltip => IsAdded ? null : "Settings → Bosses → Reset bosses brings it back";
 
     TimerDef Boss => _editor.Current;
 
-    public BossPanelViewModel(AppServices services, IPanelHost host, TimerDef boss)
+    /// <param name="isNew">The boss is stored when the panel is saved; closing it unsaved leaves nothing behind.</param>
+    public BossPanelViewModel(AppServices services, IPanelHost host, TimerDef boss, bool isNew = false)
     {
         _services = services;
         _host = host;
         _id = boss.Id;
-        _editor = new(services, boss);
+        _editor = new(services, boss, isNew);
+        CanRemove = !isNew;
         _alertsOn = boss.Enabled;
         _name = boss.Name;
         _images = [services.Art.For(boss)];

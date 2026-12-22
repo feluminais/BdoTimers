@@ -34,7 +34,8 @@
 
         <DockPanel DockPanel.Dock="Bottom" Margin="22,4,22,16">
             <Button Style="{StaticResource PanelDoneButton}" Content="Save" IsDefault="True" IsEnabled="{Binding CanFinish}" />
-            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,14,0">
+            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,14,0"
+                        Visibility="{Binding CanRemove, Converter={StaticResource BoolToVisibility}}">
                 <Button Style="{StaticResource DangerLinkButton}" Content="Remove" Command="{Binding Remove.AskCommand}"
                         Visibility="{Binding Remove.IsAsking, Converter={StaticResource InverseBoolToVisibility}}"
                         ToolTip="{Binding RemoveTooltip}" />

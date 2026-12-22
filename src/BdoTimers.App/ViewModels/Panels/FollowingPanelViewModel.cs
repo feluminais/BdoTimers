@@ -43,13 +43,10 @@ public sealed partial class FollowingPanelViewModel : ObservableObject, IPanel
         Summary = $"{bosses.Count(b => b.Enabled)} of {bosses.Count}";
     }
 
-    /// <summary>Adds a boss to the selected region and opens it to be named and timed.</summary>
+    /// <summary>Opens a new boss of the selected region to be named and timed.</summary>
     [RelayCommand]
-    void AddBoss()
-    {
-        var boss = _services.Timers.AddBoss();
-        _host.OpenPanel(new BossPanelViewModel(_services, _host, boss));
-    }
+    void AddBoss() =>
+        _host.OpenPanel(new BossPanelViewModel(_services, _host, BossEdits.Create(_services.Timers.Current), isNew: true));
 }
 
 public sealed partial class FollowingRowViewModel : ObservableObject

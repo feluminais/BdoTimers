@@ -6,7 +6,8 @@ using BdoTimers.Core.Text;
 namespace BdoTimers.App.ViewModels.Panels;
 
 /// <summary>Private timer settings; the scheduler continues using the saved timer until they are saved.</summary>
-public sealed class TimerEditor(AppServices services, TimerDef timer)
+/// <param name="isNew">Saving adds the timer; until then nothing else knows it.</param>
+public sealed class TimerEditor(AppServices services, TimerDef timer, bool isNew = false)
 {
     public EditDraft<TimerDef> Draft { get; } = new(timer);
     public EditDraft<AppSettings> Settings { get; } = new(services.Settings.Current);
@@ -39,7 +40,7 @@ public sealed class TimerEditor(AppServices services, TimerDef timer)
         try
         {
             var data = services.Timers.Current;
-            var timers = data.Timers.Select(t =>
+            var timers = (isNew ? data.Timers.Append(timer) : data.Timers).Select(t =>
             {
                 if (t.Id != timer.Id) return t;
                 var edited = Draft.Apply(t);
@@ -54,9 +55,9 @@ public sealed class TimerEditor(AppServices services, TimerDef timer)
 
     public void Save()
     {
-        if (services.Timers.Current.Timers.All(t => t.Id != timer.Id))
-            throw new InvalidOperationException("This timer has ended or been removed.");
-        services.Timers.Modify(timer.Id, Draft.Apply);
+        if (isNew) services.Timers.Upsert(Current);
+        else if (services.Timers.Current.Timers.Any(t => t.Id == timer.Id)) services.Timers.Modify(timer.Id, Draft.Apply);
+        else throw new InvalidOperationException("This timer has ended or been removed.");
         if (Settings.HasChanges) services.Settings.Update(Settings.Apply);
         services.PrepareVoiceLines();
     }

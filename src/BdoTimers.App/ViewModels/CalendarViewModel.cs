@@ -140,8 +140,7 @@ public sealed partial class CalendarViewModel : ObservableObject
             Name = "New event", Kind = TimerKind.OneTime,
             OneTime = new OneTimeSpec { Date = _selected, Time = time, TimeZoneId = TimeZoneInfo.Local.Id },
         };
-        _services.Timers.Upsert(timer);
-        _host.OpenPanel(new CustomPanelViewModel(_services, _host, timer));
+        _host.OpenPanel(new CustomPanelViewModel(_services, _host, timer, isNew: true));
     }
 
     void Open(Guid id) => TimerPanels.Open(_services, _host, id);

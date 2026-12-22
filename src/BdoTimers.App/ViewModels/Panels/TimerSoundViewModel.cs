@@ -68,7 +68,7 @@ public sealed partial class TimerSoundViewModel : ObservableObject
         if (Error is not null) return;
         _syncing = true;
         Choices = SoundChoices.ForTimer(_services.Sounds);
-        Selected = SoundChoices.Matching(Choices, _services.Timers.Current.Timers.First(t => t.Id == _id).Alerts.Sound);
+        Selected = SoundChoices.Matching(Choices, _services.Timers.Current.Timers.FirstOrDefault(t => t.Id == _id)?.Alerts.Sound ?? new SoundAlert());
         _syncing = false;
         if (Selected?.Value is SoundAlert replacement) _editor.Modify(t => t with { Alerts = t.Alerts with { Sound = replacement } });
     }

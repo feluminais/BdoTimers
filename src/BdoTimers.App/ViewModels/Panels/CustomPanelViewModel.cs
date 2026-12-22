@@ -17,6 +17,7 @@ public sealed partial class CustomPanelViewModel : ObservableObject, IDraftPanel
     readonly AppServices _services;
     readonly IPanelHost _host;
     readonly Guid _id;
+    readonly bool _isNew;
     readonly TimerEditor _editor;
     public bool HasChanges => _editor.HasChanges || _typedDuration is not null;
     public bool IsGone { get; private set; }
@@ -106,12 +107,14 @@ public sealed partial class CustomPanelViewModel : ObservableObject, IDraftPanel
 
     TimerDef Timer => _editor.Current;
 
-    public CustomPanelViewModel(AppServices services, IPanelHost host, TimerDef timer)
+    /// <param name="isNew">The timer is stored when the panel is saved; closing it unsaved leaves nothing behind.</param>
+    public CustomPanelViewModel(AppServices services, IPanelHost host, TimerDef timer, bool isNew = false)
     {
         _services = services;
         _host = host;
         _id = timer.Id;
-        _editor = new(services, timer);
+        _isNew = isNew;
+        _editor = new(services, timer, isNew);
         _name = timer.Name;
         _images = [services.Art.For(timer)];
         _hasPicture = timer.ImageFile is not null;
@@ -132,7 +135,7 @@ public sealed partial class CustomPanelViewModel : ObservableObject, IDraftPanel
         _horseHotkey = timer.StartHotkey;
         _controlHotkey = timer.ControlHotkey;
         IsStopwatch = timer.Kind == TimerKind.Stopwatch;
-        CanDelete = Presets.CanDelete(timer.Preset);
+        CanDelete = !isNew && Presets.CanDelete(timer.Preset);
         Delete = new Confirmation(DeleteTimer, hideAfter: false);
         ResetTimes = new Confirmation(ResetSchedule);
         if (timer.Countdown is { } c) _durationText = Parsing.FormatDuration(c.Duration);
@@ -211,7 +214,7 @@ public sealed partial class CustomPanelViewModel : ObservableObject, IDraftPanel
         _typedDuration = null;
         if (DurationInvalid) return;
         // A horse run can finish and disappear while its last text update is still queued.
-        if (_services.Timers.Current.Timers.All(t => t.Id != _id)) return;
+        if (!_isNew && _services.Timers.Current.Timers.All(t => t.Id != _id)) return;
         var timer = Timer;
         if (timer.Countdown is { Status: not CountdownStatus.Idle })
             _typedDuration = duration;

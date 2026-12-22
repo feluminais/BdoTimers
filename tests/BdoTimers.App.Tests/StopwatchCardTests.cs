@@ -29,6 +29,9 @@ public class StopwatchCardTests
             var panel = Assert.IsType<CustomPanelViewModel>(host.Opened);
             Assert.True(panel.IsStopwatch);
             Assert.False(panel.HasAlerts);
+            Assert.False(panel.CanDelete);
+            Assert.DoesNotContain(services.Timers.Current.Timers, t => t.Name == "New stopwatch");
+            panel.Save();
             panel.OnClosed();
             var saved = services.Timers.Current.Timers.Single(t => t.Kind == TimerKind.Stopwatch && t.Preset is null);
             Assert.Equal("New stopwatch", saved.Name);
