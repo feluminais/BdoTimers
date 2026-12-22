@@ -114,6 +114,9 @@ public partial class App : Application
         catch (Exception ex)
         {
             MessageBox.Show($"Couldn't restore the backup: {ex.Message}", "BDO Timers", MessageBoxButton.OK, MessageBoxImage.Warning);
+            // The log is in the Data folder that a restore replaces, so it isn't open yet.
+            Log.Init(Path.Combine(dataDir, "logs"), new SystemClock());
+            Log.Error("Restore", ex);
             Shutdown(1);
             return false;
         }
