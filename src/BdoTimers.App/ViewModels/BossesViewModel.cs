@@ -224,7 +224,7 @@ public sealed partial class GridEntryViewModel : ObservableObject
     /// <summary>Marks bosses with their own alert times or sound, which don't follow the defaults in Settings.</summary>
     public bool OwnSettings => _entry.Boss.Alerts.OverridesDefaults;
     public bool CanSkip => State is CellState.Upcoming or CellState.Next or CellState.Skipped;
-    public string SkipLabel => State == CellState.Skipped ? "Unskip" : "Skip this spawn";
+    public string SkipLabel => State == CellState.Skipped ? "Unskip" : "Skip";
 
     public GridEntryViewModel(GridEntry entry, Core.Storage.TimerStore store, Action<Guid> open)
     {

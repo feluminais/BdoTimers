@@ -59,7 +59,7 @@ public sealed partial class ComingUpRowViewModel : ObservableObject
     public ComingUpRowViewModel(IReadOnlyList<CalendarItem> items, DateTimeOffset now, Action<Guid> open, Action<Guid, DateTimeOffset> toggleSkip)
     {
         _items = items;
-        Names = items.Select((item, i) => new ComingUpName(item, i > 0, open, toggleSkip)).ToList();
+        Names = items.Select((item, i) => new ComingUpName(item, i < items.Count - 1, open, toggleSkip)).ToList();
         Update(now);
     }
 
@@ -98,8 +98,8 @@ public sealed partial class ComingUpRowViewModel : ObservableObject
     }
 }
 
-/// <summary>A name in a row: a button that opens it, its skip in a menu, and a dot before it when it follows another.</summary>
-public sealed partial class ComingUpName(CalendarItem item, bool follows, Action<Guid> open, Action<Guid, DateTimeOffset> toggleSkip)
+/// <summary>A name in a row: a button that opens it, with its skip, and a dot after it when another follows.</summary>
+public sealed partial class ComingUpName(CalendarItem item, bool isFollowed, Action<Guid> open, Action<Guid, DateTimeOffset> toggleSkip)
     : ObservableObject
 {
     CalendarItem _item = item;
@@ -107,7 +107,7 @@ public sealed partial class ComingUpName(CalendarItem item, bool follows, Action
     /// <summary>The name, state and commands the Calendar's day list uses for the same item.</summary>
     [ObservableProperty] private CalendarRowViewModel _row = new(item, open, toggleSkip);
 
-    public bool Follows { get; } = follows;
+    public bool IsFollowed { get; } = isFollowed;
 
     public void Show(CalendarItem next)
     {

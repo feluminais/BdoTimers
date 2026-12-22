@@ -122,17 +122,13 @@
         <DataTemplate DataType="{x:Type vm:CalendarRowViewModel}">
             <Button Style="{StaticResource NameButton}" Command="{Binding OpenCommand}" HorizontalAlignment="Stretch" Padding="0,5"
                     IsHitTestVisible="{Binding CanOpen}" Focusable="{Binding CanOpen}" ToolTip="{Binding Tooltip}"
-                    ContextMenuService.IsEnabled="{Binding CanSkip}" AutomationProperties.Name="{Binding Name}">
-                <Button.ContextMenu>
-                    <ContextMenu>
-                        <MenuItem Header="{Binding SkipLabel}" Command="{Binding ToggleSkipCommand}" />
-                    </ContextMenu>
-                </Button.ContextMenu>
+                    AutomationProperties.Name="{Binding Name}">
                 <DockPanel>
                     <TextBlock Text="{Binding Time}" Width="48" DockPanel.Dock="Left" Style="{StaticResource ClockText}" FontWeight="Normal"
                                FontSize="12" Foreground="{DynamicResource SubtleBrush}" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding Detail}" DockPanel.Dock="Right" Style="{StaticResource LabelText}" VerticalAlignment="Center"
-                               Margin="8,0,0,0" />
+                               Margin="4,0,0,0" />
+                    <Button DockPanel.Dock="Right" Style="{StaticResource RowSkipButton}" Margin="4,-3,0,-3" />
                     <TextBlock Text="{Binding Name}" FontSize="13" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                                Style="{StaticResource StateText}" />
                 </DockPanel>

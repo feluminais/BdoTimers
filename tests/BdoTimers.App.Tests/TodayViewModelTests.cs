@@ -110,8 +110,8 @@ public class TodayViewModelTests
         var shared = list.Rows.First(row => row.Names.Count > 1);
 
         Assert.Equal(CalendarKind.Boss, shared.Kind);
-        Assert.False(shared.Names[0].Follows);
-        Assert.All(shared.Names.Skip(1), name => Assert.True(name.Follows));
+        Assert.False(shared.Names[^1].IsFollowed);
+        Assert.All(shared.Names.SkipLast(1), name => Assert.True(name.IsFollowed));
         // No two bosses of one spawn are listed apart.
         var bossRows = list.Rows.Where(row => row.Kind == CalendarKind.Boss).ToList();
         Assert.Equal(bossRows.Count, bossRows.Select(row => row.Time).Distinct().Count());

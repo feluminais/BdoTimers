@@ -219,7 +219,7 @@ public sealed partial class CalendarRowViewModel(CalendarItem item, Action<Guid>
     public bool CanOpen { get; } = item.Timer is not null;
     public bool CanSkip { get; } = item.Kind is CalendarKind.Boss or CalendarKind.Weekly
         && item.State is CellState.Upcoming or CellState.Next or CellState.Skipped;
-    public string SkipLabel => State == CellState.Skipped ? "Unskip" : "Skip this one";
+    public string SkipLabel => State == CellState.Skipped ? "Unskip" : "Skip";
     public string Tooltip { get; } = item.AtUtc.ToLocalTime().ToString("ddd d MMM HH:mm", CultureInfo.InvariantCulture) + item.State switch
     {
         CellState.Skipped => " · skipped",

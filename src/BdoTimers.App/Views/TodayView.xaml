@@ -92,21 +92,28 @@
 
         <!-- A name in Coming up: a button that opens it. Bosses that spawn together share a row, a dot between their names. -->
         <DataTemplate x:Key="ComingUpName" DataType="{x:Type vm:ComingUpName}">
-            <StackPanel Orientation="Horizontal">
-                <TextBlock Text="&#183;" FontSize="14" Foreground="{DynamicResource PastBrush}" Margin="7,0" VerticalAlignment="Center"
-                           Visibility="{Binding Follows, Converter={StaticResource BoolToVisibility}}" />
-                <Button Style="{StaticResource NameButton}" Command="{Binding Row.OpenCommand}" Padding="0,4"
-                        IsHitTestVisible="{Binding Row.CanOpen}" Focusable="{Binding Row.CanOpen}" ToolTip="{Binding Row.Tooltip}"
-                        ContextMenuService.IsEnabled="{Binding Row.CanSkip}" AutomationProperties.Name="{Binding Row.Name}">
-                    <Button.ContextMenu>
-                        <ContextMenu>
-                            <MenuItem Header="{Binding Row.SkipLabel}" Command="{Binding Row.ToggleSkipCommand}" />
-                        </ContextMenu>
-                    </Button.ContextMenu>
+            <Button x:Name="NameArea" Style="{StaticResource NameButton}" Command="{Binding Row.OpenCommand}" Padding="0,4"
+                    IsHitTestVisible="{Binding Row.CanOpen}" Focusable="{Binding Row.CanOpen}" ToolTip="{Binding Row.Tooltip}"
+                    AutomationProperties.Name="{Binding Row.Name}">
+                <StackPanel Orientation="Horizontal">
                     <TextBlock x:Name="NameText" Text="{Binding Row.Name}" Style="{StaticResource DisplayText}" FontSize="14" />
-                </Button>
-            </StackPanel>
+                    <!-- The skip button takes the dot's place, so nothing moves when it shows -->
+                    <Grid Width="22" Margin="0,-3">
+                        <TextBlock x:Name="Dot" Text="&#183;" FontSize="14" Foreground="{DynamicResource PastBrush}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Visibility="{Binding IsFollowed, Converter={StaticResource BoolToVisibility}}" />
+                        <Button x:Name="Skip" DataContext="{Binding Row}" Style="{StaticResource RowSkipButton}" />
+                    </Grid>
+                </StackPanel>
+            </Button>
             <DataTemplate.Triggers>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding Opacity, ElementName=Skip}" Value="1" />
+                        <Condition Binding="{Binding Row.CanSkip}" Value="True" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter TargetName="Dot" Property="Opacity" Value="0" />
+                </MultiDataTrigger>
                 <DataTrigger Binding="{Binding Row.State}" Value="Next">
                     <Setter TargetName="NameText" Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
                 </DataTrigger>
@@ -353,11 +360,6 @@
 
             <controls:ClippingBorder x:Name="Hero" Height="208" CornerRadius="12" BorderThickness="1" Background="{DynamicResource CardBrush}"
                                      Style="{StaticResource HeroCard}" DataContext="{Binding Hero}">
-                <controls:ClippingBorder.ContextMenu>
-                    <ContextMenu>
-                        <MenuItem Header="{Binding SkipLabel}" Command="{Binding ToggleSkipCommand}" />
-                    </ContextMenu>
-                </controls:ClippingBorder.ContextMenu>
                 <!-- The text has the top row, the Previous pill the bottom one, so a narrow hero never overlaps them -->
                 <Grid>
                     <Grid.RowDefinitions>
