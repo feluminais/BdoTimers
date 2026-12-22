@@ -13,7 +13,7 @@ namespace BdoTimers.App.Alerts;
 /// </summary>
 public sealed class SpeechCache(string dir, string? bundledDir = null)
 {
-    static readonly TimeSpan Unused = TimeSpan.FromDays(30);
+    static readonly TimeSpan Abandoned = TimeSpan.FromDays(30);
 
     /// <summary>The file name for speech made from <paramref name="parts"/>.</summary>
     public static string Key(params string[] parts) =>
@@ -21,20 +21,15 @@ public sealed class SpeechCache(string dir, string? bundledDir = null)
 
     public bool Contains(string key) => File.Exists(PathOf(key)) || (bundledDir is not null && File.Exists(Path.Combine(bundledDir, key + ".wav")));
 
-    /// <summary>The stored speech, or null when there is none or it can't be read. Reading it counts as use.</summary>
-    public WaveStream? Open(string key)
-    {
-        var path = PathOf(key);
-        var personal = Read(path, touch: true);
-        return personal ?? (bundledDir is null ? null : Read(Path.Combine(bundledDir, key + ".wav"), touch: false));
-    }
+    /// <summary>The stored speech, or null when there is none or it can't be read.</summary>
+    public WaveStream? Open(string key) =>
+        Read(PathOf(key)) ?? (bundledDir is null ? null : Read(Path.Combine(bundledDir, key + ".wav")));
 
-    static WaveStream? Read(string path, bool touch)
+    static WaveStream? Read(string path)
     {
         if (!File.Exists(path)) return null;
         try
         {
-            if (touch) File.SetLastWriteTimeUtc(path, DateTime.UtcNow);
             return new WaveFileReader(new MemoryStream(File.ReadAllBytes(path)));
         }
         // Reading fails with IO or format exceptions; either way the line is synthesized again and stored over it.
@@ -57,10 +52,10 @@ public sealed class SpeechCache(string dir, string? bundledDir = null)
     }
 
     /// <summary>Deletes partial files left by a crash more than a month ago.</summary>
-    public void DeleteUnused()
+    public void DeleteAbandoned()
     {
         if (!Directory.Exists(dir)) return;
-        var cutoff = DateTime.UtcNow - Unused;
+        var cutoff = DateTime.UtcNow - Abandoned;
         foreach (var file in new DirectoryInfo(dir).EnumerateFiles("*.partial").Where(f => f.LastWriteTimeUtc < cutoff))
         {
             try { file.Delete(); }

@@ -96,6 +96,9 @@ public sealed class RepeatScheduleTests
             new(), Utc("2026-10-05T00:00:00")));
     }
 
+    static void Repeat(TimerStore store, Guid id, int weeks) => store.Modify(id,
+        t => t with { Scheduled = t.Scheduled! with { EveryWeeks = weeks, WeekAnchor = new DateOnly(2026, 10, 4) } });
+
     [Theory]
     [InlineData(0)]
     [InlineData(53)]
@@ -106,7 +109,7 @@ public sealed class RepeatScheduleTests
         var store = new TimerStore(file, new());
         var timer = Roses();
         store.Upsert(timer);
-        Assert.Throws<ArgumentException>(() => store.SetRepeat(timer.Id, weeks, new(2026, 10, 4)));
+        Assert.Throws<ArgumentException>(() => Repeat(store, timer.Id, weeks));
         var invalid = timer with { Scheduled = timer.Scheduled! with { EveryWeeks = weeks } };
         Assert.Throws<ArgumentException>(() => store.Upsert(invalid));
         var invalidFile = new JsonFileStore<AppData>(dir.File("invalid.json"), () => new());
@@ -123,7 +126,7 @@ public sealed class RepeatScheduleTests
         var store = new TimerStore(file, new());
         var timer = Roses();
         store.Upsert(timer);
-        store.SetRepeat(timer.Id, 3, new(2026, 10, 4));
+        Repeat(store, timer.Id, 3);
         var saved = file.Load().Value.Timers.Single().Scheduled!;
         Assert.Equal(3, saved.EveryWeeks);
         Assert.Equal(new DateOnly(2026, 10, 4), saved.WeekAnchor);
@@ -141,11 +144,11 @@ public sealed class RepeatScheduleTests
         var moved = store.Current.Timers.Single(t => t.Id == timer.Id);
         Assert.Equal("America/Los_Angeles", moved.Scheduled!.TimeZoneId);
         Assert.Equal(new TimeOnly(15, 0), moved.Scheduled.Slots.Single(s => s.Label == "Battle").Time);
-        store.SetRepeat(timer.Id, 3, new(2026, 10, 4));
+        Repeat(store, timer.Id, 3);
         store.SelectBossRegion(BossRegions.Europe, clock);
         Assert.Equal(3, store.Current.Timers.Single(t => t.Id == timer.Id).Scheduled!.EveryWeeks);
         Assert.Equal("America/Los_Angeles", store.Current.Timers.Single(t => t.Id == timer.Id).Scheduled!.TimeZoneId);
-        store.ResetWarOfTheRoses();
+        store.Modify(timer.Id, t => t with { Scheduled = Presets.WarOfTheRosesSchedule(store.Current.SelectedBossRegion) });
         var reset = store.Current.Timers.Single(t => t.Id == timer.Id);
         Assert.Equal("Europe/Berlin", reset.Scheduled!.TimeZoneId);
         Assert.Equal(2, reset.Scheduled.EveryWeeks);

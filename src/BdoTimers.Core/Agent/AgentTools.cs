@@ -7,9 +7,8 @@ using BdoTimers.Core.Storage;
 
 namespace BdoTimers.Core.Agent;
 
-/// <summary>What the app does itself where the stores alone would skip it, such as keeping a deletion undoable.</summary>
-public sealed record AgentHooks(Func<Guid, bool>? DeleteTimer = null, Func<Guid, bool>? ResetTimer = null,
-    Func<Guid, bool>? DeleteBoss = null);
+/// <summary>The changes that go through the app, which keeps them undoable, instead of straight to the stores.</summary>
+public sealed record AgentHooks(Func<Guid, bool> DeleteTimer, Func<Guid, bool> ResetTimer, Func<Guid, bool> DeleteBoss);
 
 /// <summary>
 /// The tools an agent can call (see <see cref="AgentCatalog"/>). They change state through the same stores as the UI, and
@@ -17,7 +16,7 @@ public sealed record AgentHooks(Func<Guid, bool>? DeleteTimer = null, Func<Guid,
 /// <c>Changed</c> handlers touch UI collections.
 /// </summary>
 public sealed class AgentTools(TimerStore timers, TodoStore todos, PersistentState<AppSettings> settings, IClock clock,
-    TimeZoneInfo zone, AgentHooks? hooks = null)
+    TimeZoneInfo zone, AgentHooks hooks)
 {
     const int MaxNameLength = 80;
     const int MaxTodoLength = 200;
@@ -155,8 +154,7 @@ public sealed class AgentTools(TimerStore timers, TodoStore todos, PersistentSta
                 timers.Resume(timer.Id, now);
                 break;
             case "reset":
-                if (hooks?.ResetTimer is { } reset) reset(timer.Id);
-                else timers.Reset(timer.Id);
+                hooks.ResetTimer(timer.Id);
                 break;
             default:
                 throw new AgentToolException("action must be start, pause, resume or reset.");
@@ -225,15 +223,10 @@ public sealed class AgentTools(TimerStore timers, TodoStore todos, PersistentSta
     JsonNode DeleteTimer(JsonObject args)
     {
         var timer = FindTimer(Required(args, "timer"));
-        if (timer.AddedByUser)
-        {
-            if (hooks?.DeleteBoss is { } deleteBoss) deleteBoss(timer.Id);
-            else timers.Delete(timer.Id);
-        }
+        if (timer.AddedByUser) hooks.DeleteBoss(timer.Id);
         else if (timer.IsBuiltIn || timer.Preset is not null)
             throw new AgentToolException($"'{timer.Name}' is built in and can't be deleted. Turn it off instead.");
-        else if (hooks?.DeleteTimer is { } delete) delete(timer.Id);
-        else timers.Delete(timer.Id);
+        else hooks.DeleteTimer(timer.Id);
         return new JsonObject { ["deleted"] = new JsonObject { ["id"] = timer.Id.ToString(), ["name"] = timer.Name } };
     }
 

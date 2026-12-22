@@ -184,7 +184,7 @@ public sealed class TtsChannel(KokoroEngine kokoro, SpeechCache cache) : IDispos
     public void CleanCacheInBackground() =>
         new Thread(() =>
         {
-            try { cache.DeleteUnused(); }
+            try { cache.DeleteAbandoned(); }
             catch (Exception ex) { Log.Error("Couldn't clean the speech cache", ex); }
         })
         { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = "Speech cache cleanup" }.Start();

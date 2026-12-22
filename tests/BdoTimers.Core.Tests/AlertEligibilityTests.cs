@@ -125,9 +125,9 @@ public class AlertEligibilityTests
         store.ToggleMute(timer.Id, Now);
         Assert.Null(AlertEligibility.Filter(store.Current, alert));
         store.ToggleMute(timer.Id, Now);
-        store.SetWeeklyDateRange(timer.Id, new DateOnly(2026, 10, 6), null);
+        store.Modify(timer.Id, t => t with { Scheduled = t.Scheduled! with { StartDate = new DateOnly(2026, 10, 6) } });
         Assert.Null(AlertEligibility.Filter(store.Current, alert));
-        store.SetWeeklyDateRange(timer.Id, null, null);
+        store.Modify(timer.Id, t => t with { Scheduled = t.Scheduled! with { StartDate = null } });
         store.SetEnabled(timer.Id, false);
         Assert.Null(AlertEligibility.Filter(store.Current, alert));
         store.Delete(timer.Id);

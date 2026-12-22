@@ -50,6 +50,27 @@ public class DraftPanelTests
     });
 
     [Fact]
+    public void A_finished_event_moved_to_another_past_date_stays_finished_and_a_future_one_starts_over() => WpfTest.Run(() =>
+    {
+        WithServices(services =>
+        {
+            var timer = new TimerDef
+            {
+                Name = "Event", Kind = TimerKind.OneTime,
+                OneTime = new() { Date = new(2026, 1, 5), Time = new(12, 0), TimeZoneId = "UTC", Finished = true },
+            };
+            services.Timers.Upsert(timer);
+            using var main = new MainViewModel(services);
+            var panel = new CustomPanelViewModel(services, main, timer) { EventDateText = "2026-01-04" };
+            panel.Save();
+            Assert.True(services.Timers.Current.Timers.Single(t => t.Id == timer.Id).OneTime!.Finished);
+            panel.EventDateText = "2100-01-04";
+            panel.Save();
+            Assert.False(services.Timers.Current.Timers.Single(t => t.Id == timer.Id).OneTime!.Finished);
+        });
+    });
+
+    [Fact]
     public void BossPopUpFollowsTheBossesSettingUntilItGetsItsOwn() => WpfTest.Run(() =>
     {
         WithServices(services =>

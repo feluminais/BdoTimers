@@ -17,6 +17,7 @@ public sealed class AgentToolsTests : IDisposable
     readonly PersistentState<AppSettings> _settings;
     readonly List<Guid> _deleted = [];
     readonly List<Guid> _deletedBosses = [];
+    readonly List<Guid> _reset = [];
     readonly AgentTools _tools;
 
     public AgentToolsTests()
@@ -26,6 +27,7 @@ public sealed class AgentToolsTests : IDisposable
         _settings = new PersistentState<AppSettings>(new JsonFileStore<AppSettings>(_dir.File("settings.json"), () => new AppSettings()), new AppSettings());
         _tools = new AgentTools(_timers, _todos, _settings, _clock, TimeZoneInfo.Utc,
             new AgentHooks(DeleteTimer: id => { _deleted.Add(id); _timers.Delete(id); return true; },
+                ResetTimer: id => { _reset.Add(id); _timers.Reset(id); return true; },
                 DeleteBoss: id => { _deletedBosses.Add(id); _timers.Delete(id); return true; }));
     }
 
@@ -219,15 +221,13 @@ public sealed class AgentToolsTests : IDisposable
     }
 
     [Fact]
-    public void Reset_goes_through_the_apps_hook_when_it_has_one()
+    public void Reset_goes_through_the_app()
     {
-        var reset = new List<Guid>();
-        var tools = new AgentTools(_timers, _todos, _settings, _clock, TimeZoneInfo.Utc, new AgentHooks(ResetTimer: id => { reset.Add(id); return true; }));
         var timer = Add(Countdown());
 
-        tools.Call("control_timer", JsonNode.Parse($$"""{"timer":"{{timer.Id}}","action":"reset"}""")!.AsObject());
+        Call("control_timer", $$"""{"timer":"{{timer.Id}}","action":"reset"}""");
 
-        Assert.Equal([timer.Id], reset);
+        Assert.Equal([timer.Id], _reset);
     }
 
     [Fact]

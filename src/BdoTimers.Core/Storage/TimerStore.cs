@@ -11,30 +11,6 @@ public sealed class TimerStore(JsonFileStore<AppData> file, AppData initial)
 {
     public const int MaxHorseRegistrations = 10;
 
-    public void SetRepeat(Guid id, int everyWeeks, DateOnly? anchor)
-    {
-        ScheduleMath.ValidateEveryWeeks(everyWeeks);
-        Modify(id, t => t.Scheduled is { } spec
-            ? t with { Scheduled = spec with { EveryWeeks = everyWeeks, WeekAnchor = anchor } } : t);
-    }
-
-    public void SetWeeklyDateRange(Guid id, DateOnly? start, DateOnly? end)
-    {
-        ScheduleMath.ValidateDateRange(start, end);
-        Modify(id, t => t.Scheduled is { } spec ? t with { Scheduled = spec with { StartDate = start, EndDate = end } } : t);
-    }
-
-    public void RescheduleEvent(Guid id, DateOnly date, TimeOnly time, string timeZoneId, IClock clock) =>
-        Modify(id, t =>
-        {
-            if (t.OneTime is not { } spec) return t;
-            var next = new OneTimeSpec { Date = date, Time = time, TimeZoneId = timeZoneId };
-            var passed = OneTimeEvents.AtUtc(next) <= clock.UtcNow;
-            var sameTime = spec.Date == date && spec.Time == time && spec.TimeZoneId == timeZoneId;
-            if (sameTime && (!spec.Finished || passed)) return t;
-            return t with { OneTime = next with { Finished = spec.Finished && passed } };
-        });
-
     /// <summary>Seeds each region once and saves selection and its alert boundary together.</summary>
     public void SelectBossRegion(string regionId, IClock clock)
     {
@@ -89,43 +65,6 @@ public sealed class TimerStore(JsonFileStore<AppData> file, AppData initial)
             return d with { Timers = [.. d.Timers, run] };
         });
         return result;
-    }
-
-    /// <summary>Puts War of the Roses back to the selected region's times; its alert settings stay.</summary>
-    public void ResetWarOfTheRoses() => Update(d => d with
-    {
-        Timers = d.Timers.Select(t => t.Preset == Presets.WarOfTheRoses
-            ? t with { Scheduled = Presets.WarOfTheRosesSchedule(d.SelectedBossRegion) } : t).ToList(),
-    });
-
-    /// <summary>Adds a boss to the selected region and returns it.</summary>
-    public TimerDef AddBoss()
-    {
-        TimerDef? added = null;
-        Update(d =>
-        {
-            added = BossEdits.Create(d);
-            return d with { Timers = [.. d.Timers, added] };
-        });
-        return added!;
-    }
-
-    /// <summary>Renames a boss the player added; false when the name is blank or another boss of its region has it.</summary>
-    public bool RenameBoss(Guid id, string name)
-    {
-        var trimmed = name.Trim();
-        var renamed = false;
-        Update(d =>
-        {
-            var boss = d.Timers.FirstOrDefault(t => t.Id == id && t.AddedByUser);
-            if (boss is null || trimmed.Length == 0 || !BossEdits.IsNameFree(d, BossRegions.RegionOf(boss), trimmed, id)) return d;
-            renamed = true;
-            return boss.Name == trimmed ? d : d with
-            {
-                Timers = d.Timers.Select(t => t.Id == id ? t with { Name = trimmed } : t).ToList(),
-            };
-        });
-        return renamed;
     }
 
     public void Upsert(TimerDef timer)

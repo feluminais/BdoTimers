@@ -60,7 +60,7 @@ public static class AgentCatalog
                 ("timer", Text("The timer's id or name.")),
                 ("enabled", Bool("True to turn it on.")))),
         Write("delete_timer",
-            "Deletes a timer or boss you made. Bundled bosses and presets can't be deleted. The app offers to undo it.",
+            "Deletes a timer or boss you made. Bundled bosses and presets can't be deleted. The app offers Undo for 15 seconds.",
             Schema(["timer"], ("timer", Text("The timer's id or name."))),
             destructive: true),
         Write("set_todo_done",

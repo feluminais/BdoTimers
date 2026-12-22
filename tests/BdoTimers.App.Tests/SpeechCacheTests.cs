@@ -14,7 +14,7 @@ public class SpeechCacheTests
             var cache = new SpeechCache(root);
             cache.Store("saved", [0f], 24000);
             File.SetLastWriteTimeUtc(Path.Combine(root, "saved.wav"), DateTime.UtcNow.AddDays(-90));
-            cache.DeleteUnused();
+            cache.DeleteAbandoned();
             Assert.True(cache.Contains("saved"));
         }
         finally { if (Directory.Exists(root)) Directory.Delete(root, true); }

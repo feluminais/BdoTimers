@@ -121,7 +121,8 @@ public sealed class RepeatTimerTests
         try
         {
             using var services = new AppServices(Application.Current, path);
-            var boss = services.Timers.AddBoss();
+            var boss = BdoTimers.Core.Seed.BossEdits.Create(services.Timers.Current);
+            services.Timers.Upsert(boss);
             var name = new TextBox();
             var panel = new BossPanelViewModel(services, new PanelHost(() => PanelEdits.Complete(name)), boss);
             name.SetBinding(TextBox.TextProperty, new System.Windows.Data.Binding(nameof(panel.Name))
@@ -146,7 +147,8 @@ public sealed class RepeatTimerTests
         try
         {
             using var services = new AppServices(Application.Current, path);
-            var boss = services.Timers.AddBoss();
+            var boss = BdoTimers.Core.Seed.BossEdits.Create(services.Timers.Current);
+            services.Timers.Upsert(boss);
             services.Timers.Modify(boss.Id, t => t with
             {
                 Scheduled = new ScheduledSpec { TimeZoneId = "UTC", Slots = [new(DayOfWeek.Thursday, new(20, 0))] },
@@ -155,7 +157,7 @@ public sealed class RepeatTimerTests
             var board = new BossesViewModel(services, new PanelHost());
             board.Refresh(now);
             Assert.Contains(board.Rows.SelectMany(r => r.Cells).SelectMany(c => c.Entries), e => e.Name == boss.Name);
-            services.Timers.SetWeeklyDateRange(boss.Id, null, new DateOnly(2026, 10, 7));
+            services.Timers.Modify(boss.Id, t => t with { Scheduled = t.Scheduled! with { EndDate = new DateOnly(2026, 10, 7) } });
             board.Refresh(now);
             Assert.DoesNotContain(board.Rows.SelectMany(r => r.Cells).SelectMany(c => c.Entries), e => e.Name == boss.Name);
         }

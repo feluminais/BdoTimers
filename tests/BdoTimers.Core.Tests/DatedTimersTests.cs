@@ -43,6 +43,9 @@ public sealed class DatedTimersTests : IDisposable
         Alerts = new() { LeadTimesMinutes = [5, 0], Overlay = new() { Enabled = true, ShowMinutesBefore = 5 } },
     };
 
+    void Reschedule(Guid id, DateOnly date, TimeOnly time) => _store.Modify(id,
+        t => t with { OneTime = new() { Date = date, Time = time, TimeZoneId = "UTC" } });
+
     void Tick(DateTimeOffset at) { _clock.UtcNow = at; _engine.Tick(); }
 
     [Fact]
@@ -133,24 +136,12 @@ public sealed class DatedTimersTests : IDisposable
         Tick(Now.AddMinutes(10));
         _store.Modify(timer.Id, t => t with { Name = "Renamed" });
         Assert.True(_store.Current.Timers.Single().OneTime!.Finished);
-        _store.RescheduleEvent(timer.Id, new(2026, 10, 3), new(12, 10), "UTC", _clock);
+        Reschedule(timer.Id, new(2026, 10, 3), new(12, 10));
         Assert.False(_store.Current.Timers.Single().OneTime!.Finished);
         Tick(Now.AddDays(1).AddMinutes(5));
         Tick(Now.AddDays(1).AddMinutes(10));
         Assert.Equal([0, 5, 0], _sink.Alerts.Select(a => a.LeadMinutes));
         Assert.True(_file.Load().Value.Timers.Single().OneTime!.Finished);
-    }
-
-    [Fact]
-    public void Editing_finished_event_to_another_past_date_keeps_it_finished()
-    {
-        var timer = Event();
-        _store.Upsert(timer);
-        Tick(Now.AddMinutes(10));
-        _store.RescheduleEvent(timer.Id, new(2026, 10, 1), new(12, 0), "UTC", _clock);
-        _engine.ReconcileStartup();
-        Assert.True(_store.Current.Timers.Single().OneTime!.Finished);
-        Assert.Empty(_sink.Missed);
     }
 
     [Theory]
@@ -260,7 +251,8 @@ public sealed class DatedTimersTests : IDisposable
     {
         var timer = new TimerDef { Kind = TimerKind.Scheduled, Scheduled = Weekly() };
         _store.Upsert(timer);
-        var error = Assert.Throws<ArgumentException>(() => _store.SetWeeklyDateRange(timer.Id, new(2026, 10, 9), new(2026, 10, 2)));
+        var error = Assert.Throws<ArgumentException>(() => _store.Modify(timer.Id,
+            t => t with { Scheduled = t.Scheduled! with { StartDate = new(2026, 10, 9), EndDate = new(2026, 10, 2) } }));
         Assert.Equal("End date must be on or after start date.", error.Message);
         Assert.Null(_store.Current.Timers.Single().Scheduled!.StartDate);
         Assert.Null(_file.Load().Value.Timers.Single().Scheduled!.EndDate);
@@ -302,7 +294,7 @@ public sealed class DatedTimersTests : IDisposable
         Tick(Now.AddMinutes(10));
         var alert = _sink.Alerts.Single();
         Assert.NotNull(AlertEligibility.Filter(_store.Current, alert));
-        _store.RescheduleEvent(timer.Id, new(2026, 10, 3), new(12, 10), "UTC", _clock);
+        Reschedule(timer.Id, new(2026, 10, 3), new(12, 10));
         Assert.Null(AlertEligibility.Filter(_store.Current, alert));
         _store.Delete(timer.Id);
         Assert.Null(AlertEligibility.Filter(_store.Current, alert));
@@ -315,7 +307,7 @@ public sealed class DatedTimersTests : IDisposable
         _store.Upsert(timer);
         Tick(Now.AddMinutes(10));
         _clock.UtcNow = Now;
-        _store.RescheduleEvent(timer.Id, new(2026, 10, 2), new(12, 10), "UTC", _clock);
+        Reschedule(timer.Id, new(2026, 10, 2), new(12, 10));
         Assert.False(_store.Current.Timers.Single().OneTime!.Finished);
         Tick(Now.AddMinutes(10));
         Assert.Equal(2, _sink.Alerts.Count);

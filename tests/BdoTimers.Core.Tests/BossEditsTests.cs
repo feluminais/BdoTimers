@@ -30,12 +30,20 @@ public sealed class BossEditsTests : IDisposable
         _dir.Dispose();
     }
 
+    TimerDef AddBoss(string? name = null)
+    {
+        var boss = BossEdits.Create(_timers.Current);
+        if (name is not null) boss = boss with { Name = name };
+        _timers.Upsert(boss);
+        return boss;
+    }
+
     TimerDef Boss(string name) => _timers.Current.Timers.Single(t => t.IsBuiltIn && t.Name == name);
 
     [Fact]
     public void An_added_boss_is_a_boss_of_the_selected_region_in_its_server_time()
     {
-        var added = _timers.AddBoss();
+        var added = AddBoss();
 
         Assert.Equal("New boss", added.Name);
         Assert.True(added.IsBuiltIn);
@@ -43,14 +51,14 @@ public sealed class BossEditsTests : IDisposable
         Assert.Equal(BossRegions.Europe, added.BossRegionId);
         Assert.Equal("Europe/Berlin", added.Scheduled!.TimeZoneId);
         Assert.True(BossRegions.IsSelected(_timers.Current, added));
-        Assert.Equal("New boss 2", _timers.AddBoss().Name);
+        Assert.Equal("New boss 2", AddBoss().Name);
         Assert.Equal(2, _file.Load().Value.Timers.Count(t => t.AddedByUser));
     }
 
     [Fact]
     public void An_added_boss_is_on_the_board_and_the_week_grid()
     {
-        var added = _timers.AddBoss();
+        var added = AddBoss();
         _timers.Modify(added.Id, t => t with { Scheduled = t.Scheduled! with { Slots = [new(DayOfWeek.Monday, new(12, 0))] } });
 
         var now = new DateTimeOffset(2026, 10, 5, 8, 0, 0, TimeSpan.Zero);
@@ -61,17 +69,14 @@ public sealed class BossEditsTests : IDisposable
     }
 
     [Fact]
-    public void Renaming_needs_a_free_name_and_only_applies_to_added_bosses()
+    public void A_boss_name_is_free_when_no_other_boss_of_the_region_has_it()
     {
-        var added = _timers.AddBoss();
+        var added = AddBoss("Event Kzarka");
 
-        Assert.False(_timers.RenameBoss(added.Id, " kzarka "));
-        Assert.False(_timers.RenameBoss(added.Id, "  "));
-        Assert.False(_timers.RenameBoss(Boss("Kzarka").Id, "Garmoth"));
-        Assert.True(_timers.RenameBoss(added.Id, " Event Kzarka "));
-
-        Assert.Equal("Event Kzarka", _timers.Current.Timers.Single(t => t.Id == added.Id).Name);
-        Assert.NotNull(Boss("Kzarka"));
+        Assert.False(BossEdits.IsNameFree(_timers.Current, BossRegions.Europe, " kzarka ", added.Id));
+        Assert.True(BossEdits.IsNameFree(_timers.Current, BossRegions.Europe, "event kzarka", added.Id));
+        Assert.False(BossEdits.IsNameFree(_timers.Current, BossRegions.Europe, "event kzarka"));
+        Assert.True(BossEdits.IsNameFree(_timers.Current, BossRegions.NorthAmerica, "Kzarka"));
     }
 
     [Fact]
@@ -103,7 +108,7 @@ public sealed class BossEditsTests : IDisposable
         _timers.Modify(nouver.Id, t => t with { Alerts = tuned, ImageFile = "nouver.png",
             Scheduled = t.Scheduled! with { Slots = [new(DayOfWeek.Friday, new(1, 0))] } });
         _undo.DeleteBoss(Boss("Kzarka").Id);
-        var added = _timers.AddBoss();
+        var added = AddBoss();
 
         _timers.Update(d => SeedService.ResetBuiltIns(d, Seed, new AlertConfig()));
 
@@ -122,8 +127,7 @@ public sealed class BossEditsTests : IDisposable
     {
         var kzarka = Boss("Kzarka");
         _undo.DeleteBoss(kzarka.Id);
-        var added = _timers.AddBoss();
-        Assert.True(_timers.RenameBoss(added.Id, "Kzarka"));
+        var added = AddBoss("Kzarka");
         _timers.SetEnabled(added.Id, false);
 
         _timers.Update(d => SeedService.ResetBuiltIns(d, Seed, new AlertConfig()));
@@ -138,7 +142,7 @@ public sealed class BossEditsTests : IDisposable
     [Fact]
     public void A_timetable_update_leaves_added_bosses_and_asks_before_bringing_back_a_removed_one()
     {
-        var added = _timers.AddBoss();
+        var added = AddBoss();
         _undo.DeleteBoss(Boss("Nouver").Id);
         BossSeed next = new("Europe/Berlin",
         [new("Kzarka", [new(DayOfWeek.Monday, "20:00")]), new("Nouver", [new(DayOfWeek.Tuesday, "15:00")])]);
@@ -160,8 +164,7 @@ public sealed class BossEditsTests : IDisposable
     [Fact]
     public void A_timetable_boss_with_an_added_boss_s_name_takes_it_over_only_when_chosen()
     {
-        var added = _timers.AddBoss();
-        _timers.RenameBoss(added.Id, "Vell");
+        var added = AddBoss("Vell");
         BossSeed next = new("Europe/Berlin", [.. Seed.Bosses, new("Vell", [new(DayOfWeek.Sunday, "16:00")])]);
 
         var vell = TimetableUpdates.Review(_timers.Current, next).Changes.Single();
