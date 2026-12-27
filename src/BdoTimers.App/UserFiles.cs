@@ -56,7 +56,7 @@ public sealed class UserFiles(ArtLibrary art, UserSounds sounds, TimerStore time
         try { sounds.Delete(key); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // Most likely still playing; the file is released when playback ends.
+            // Most likely being read to be played, which takes a moment.
             Log.Error($"Couldn't remove sound {key}", ex);
             return $"Couldn't remove {Path.GetFileNameWithoutExtension(key)}. Try again in a moment.";
         }

@@ -57,7 +57,8 @@ bindings and automation names. Release packaging and signing: [releasing.md](rel
     panel: bundled art can be moved too and Reset puts it back on the boss's head. In Settings → Overlay → Picture
     position, Top and Bottom move the preview and the overlay's background.
 14. [ ] Boss panel → Sound: stepping plays nothing; ▶ plays the choice. + → pick a WAV or MP3: it's selected and listed in
-    Settings → Your sounds. A file that isn't audio shows "Couldn't play …".
+    Settings → Your sounds. A file that isn't audio shows "Couldn't play …". Press ▶ as fast as you can: each press starts
+    the sound over, and the app keeps running.
 15. [ ] Settings → Your sounds → ✕: the sound is gone; timers that used it show Default.
 16. [ ] Boss panel → Voice shows what it says; Custom voice line… → + Name / + Time left insert at the caret, ▶ speaks the
     line, Reset restores "Kzarka in 5 minutes".

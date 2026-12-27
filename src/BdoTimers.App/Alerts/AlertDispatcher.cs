@@ -18,9 +18,6 @@ public sealed class AlertDispatcher(
     TimerStore timers, IClock clock, AppHealth? health = null)
     : IAlertSink
 {
-    /// <summary>A long sound of the player's own stops here, so the speech and the next alert aren't held up.</summary>
-    static readonly TimeSpan LongestSound = TimeSpan.FromSeconds(15);
-
     readonly SemaphoreSlim _audio = new(1, 1);
 
     public void Dispatch(AlertEvent alert) => _ = RunAsync(alert);
@@ -82,7 +79,7 @@ public sealed class AlertDispatcher(
                 : null;
             if (configs.FirstOrDefault(c => c.Sound.Enabled) is { } withSound
                 && SoundKeys.Playable(withSound.Sound.Key, s.AlertSound, userSounds.Exists) is { } key
-                && await TryAsync("sound", () => PlaySoundAsync(key, s.Volume)))
+                && await TryAsync("sound", () => sound.PlayAsync(key, s.Volume)))
                 played.Add("sound");
             if (speech is not null && await TryAsync("tts", () => SpeakAsync(current, speech, s, test)))
                 played.Add("voice");
@@ -92,12 +89,6 @@ public sealed class AlertDispatcher(
             _audio.Release();
         }
         if (!test) Log.Info($"Alert: {message.Speech} ({(played.Count > 0 ? string.Join(", ", played) : "nothing played")})");
-    }
-
-    async Task PlaySoundAsync(string key, float volume)
-    {
-        using var limit = new CancellationTokenSource(LongestSound);
-        await sound.PlayAsync(key, volume, limit.Token);
     }
 
     static void RequireShown(bool shown)
